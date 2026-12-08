@@ -1,0 +1,172 @@
+'use strict';
+const { app, BrowserWindow, ipcMain, shell, Menu, Tray, nativeImage, session, clipboard } = require('electron');
+const path = require('path');
+const settings = require('./settings');
+const http = require('./http');
+const epic = require('./epic');
+const updater = require('./updater');
+const os = require('os');
+
+const DEV = process.argv.includes('--dev');
+const ICON = path.join(__dirname, '..', 'build', 'icon.png');
+const OVERLAY = {
+  dark: { color: '#0b1020', symbolColor: '#cfd6f2', height: 44 },
+  light: { color: '#eef1fa', symbolColor: '#26304f', height: 44 },
+  xmas: { color: '#0a1a12', symbolColor: '#ffe9c2', height: 44 }
+};
+const BG = { dark: '#070b14', light: '#f3f5fb', xmas: '#07150f' };
+const themeOf = (v) => (v === 'light' || v === 'xmas' ? v : 'dark');
+
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+app.setAppUserModelId('com.axforge.desktop');
+
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+
+let win = null, tray = null, quitting = false;
+
+/* ---- built-in voice rooms server: starts with the app, so rooms work with no manual step ---- */
+const VOICE_PORT = 8787;
+let voiceHosting = false, voiceSrv = null;
+function lanIps() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces())) for (const i of list || []) if (i.family === 'IPv4' && !i.internal) out.push(i.address);
+  return out;
+}
+function startVoiceServer() {
+  try {
+    const { server } = require('../server/server.js');
+    voiceSrv = server;
+    server.once('error', (e) => { voiceHosting = false; console.warn('voice server not started:', e.code || e.message); });   // EADDRINUSE: another one is already running — fine
+    server.listen(VOICE_PORT, () => { voiceHosting = true; });
+  } catch (e) { console.warn('voice server unavailable', e.message); }
+}
+
+function isTrusted(e) {
+  try { return e.senderFrame && e.senderFrame.url.startsWith('file://'); } catch (err) { return false; }
+}
+function safeExternal(url) {
+  try {
+    const u = new URL(url);
+    if (['https:', 'http:', 'steam:', 'com.epicgames.launcher:'].includes(u.protocol)) { shell.openExternal(url); return true; }
+  } catch (e) { /* ignore */ }
+  return false;
+}
+
+function createWindow() {
+  const s = settings.get();
+  const theme = themeOf(s.theme);
+  const opts = {
+    width: (s.bounds && s.bounds.width) || 1360,
+    height: (s.bounds && s.bounds.height) || 860,
+    x: s.bounds && s.bounds.x, y: s.bounds && s.bounds.y,
+    minWidth: 980, minHeight: 640,
+    show: false, title: 'AxForge', icon: ICON,
+    backgroundColor: BG[theme],
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, '..', 'preload', 'preload.js'),
+      contextIsolation: true, sandbox: true, nodeIntegration: false,
+      spellcheck: false, devTools: DEV
+    }
+  };
+  if (process.platform === 'darwin') opts.titleBarStyle = 'hiddenInset';
+  else { opts.titleBarStyle = 'hidden'; opts.titleBarOverlay = OVERLAY[theme]; }
+
+  win = new BrowserWindow(opts);
+  if (s.maximized) win.maximize();
+  win.once('ready-to-show', () => win.show());
+  win.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+
+  win.webContents.setWindowOpenHandler(({ url }) => { safeExternal(url); return { action: 'deny' }; });
+  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  if (DEV) win.webContents.on('before-input-event', (e, i) => { if (i.key === 'F12') win.webContents.toggleDevTools(); });
+
+  let t = null;
+  const saveBounds = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      if (!win || win.isDestroyed()) return;
+      const max = win.isMaximized();
+      settings.set(max ? { maximized: true } : { maximized: false, bounds: win.getBounds() });
+    }, 500);
+  };
+  win.on('resize', saveBounds); win.on('move', saveBounds);
+  win.on('close', (e) => {
+    if (!quitting && settings.get().closeToTray) { e.preventDefault(); win.hide(); }
+  });
+  win.on('closed', () => { win = null; });
+}
+
+function showWindow(view) {
+  if (!win) createWindow();
+  if (win.isMinimized()) win.restore();
+  win.show(); win.focus();
+  if (view) win.webContents.send('app:navigate', view);
+}
+
+function createTray() {
+  try {
+    const img = nativeImage.createFromPath(ICON).resize({ width: 18, height: 18 });
+    tray = new Tray(img);
+    tray.setToolTip('AxForge');
+    const L = () => (settings.get().lang === 'en'
+      ? { open: 'Open AxForge', free: 'Free games on Epic', quit: 'Quit' }
+      : { open: 'فتح AxForge', free: 'ألعاب Epic المجانية', quit: 'إنهاء' });
+    const build = () => {
+      const l = L();
+      tray.setContextMenu(Menu.buildFromTemplate([
+        { label: l.open, click: () => showWindow() },
+        { label: l.free, click: () => showWindow('epic') },
+        { type: 'separator' },
+        { label: l.quit, click: () => { quitting = true; app.quit(); } }
+      ]));
+    };
+    build();
+    tray.on('click', () => showWindow());
+    ipcMain.on('app:lang-changed', build);
+  } catch (e) { /* tray is optional */ }
+}
+
+/* ---------------- IPC ---------------- */
+function handle(ch, fn) {
+  ipcMain.handle(ch, (e, ...a) => {
+    if (!isTrusted(e)) throw new Error('untrusted sender');
+    return fn(...a);
+  });
+}
+handle('settings:get', () => settings.get());
+handle('settings:set', (patch) => {
+  const s = settings.set(patch);
+  if (patch && patch.theme && win && !win.isDestroyed() && process.platform !== 'darwin') {
+    try { win.setTitleBarOverlay(OVERLAY[themeOf(patch.theme)]); win.setBackgroundColor(BG[themeOf(patch.theme)]); } catch (e) { /* ignore */ }
+  }
+  return s;
+});
+handle('net:request', (req) => http.request(req));
+handle('epic:search', (vars) => epic.search(vars));
+handle('epic:free', (force) => epic.freeGames(!!force));
+handle('shell:open', (url) => safeExternal(String(url || '')));
+handle('clipboard:write', (text) => { clipboard.writeText(String(text || '')); return true; });
+updater.register(handle, () => win);          // update:check · update:run (+ event update:progress) — see main/updater.js
+handle('app:info', () => ({ version: updater.APP_VERSION, releaseDate: updater.APP_DATE, electron: process.versions.electron, chrome: process.versions.chrome, platform: process.platform, voicePort: VOICE_PORT, voiceHosting: voiceHosting, ips: lanIps() }));
+
+app.on('second-instance', () => showWindow());
+app.on('before-quit', () => { quitting = true; updater.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
+app.on('window-all-closed', () => { if (!settings.get().closeToTray || quitting) app.quit(); });
+app.on('activate', () => { if (!win) createWindow(); });
+
+app.whenReady().then(() => {
+  if (!DEV) Menu.setApplicationMenu(null);
+  // Only our own local UI may use the microphone (voice rooms); everything else stays denied.
+  const fromApp = (url) => typeof url === 'string' && url.startsWith('file://');
+  session.defaultSession.setPermissionRequestHandler((_w, permission, cb, details) => {
+    const ok = fromApp(details && details.requestingUrl);
+    cb(ok && permission === 'media' && !(details.mediaTypes || []).includes('video'));
+  });
+  session.defaultSession.setPermissionCheckHandler((_w, permission, origin) => permission === 'media' && fromApp(origin));
+
+  startVoiceServer();
+  createWindow();
+  createTray();
+  epic.startScheduler(() => showWindow('epic'));
+});

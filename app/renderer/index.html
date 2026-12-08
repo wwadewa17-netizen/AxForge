@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' https: data:; connect-src ws: wss:; media-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>AxForge</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<div id="splash">
+  <div class="sp-logo"><img src="logo.png" alt="AxForge" draggable="false"></div>
+  <div class="sp-name">Ax<b>Forge</b></div>
+  <div class="sp-track"><div id="bar"></div></div>
+  <div id="stat">…</div>
+</div>
+
+<div id="app" class="hidden">
+
+  <header class="titlebar">
+    <div class="tb-brand"><div class="lg"><img src="logo.png" alt="AxForge" draggable="false"></div><span>Ax<b>Forge</b></span></div>
+    <div class="tb-search">
+      <div class="sic"><i class="ico" data-ic="search"></i></div>
+      <input id="q" type="text" data-ph="search_ph" autocomplete="off" spellcheck="false">
+      <span class="kbd">Ctrl K</span>
+    </div>
+    <div class="tb-drag"></div>
+  </header>
+
+  <div id="lights" aria-hidden="true"></div>
+
+  <nav class="rail" id="rail">
+    <button class="rail-item" data-view="home"><i class="ico" data-ic="home"></i><span data-i="nav_home"></span></button>
+    <button class="rail-item" data-view="games"><i class="ico" data-ic="game"></i><span data-i="nav_games"></span><b class="badge hidden" id="epicBadge">0</b></button>
+    <button class="rail-item" data-view="voice"><i class="ico" data-ic="headset"></i><span data-i="nav_voice"></span><b class="badge vlive hidden" id="voiceBadge"></b></button>
+    <div class="rail-sp"></div>
+    <button class="rail-item" data-view="settings"><i class="ico" data-ic="cog"></i><span data-i="nav_settings"></span></button>
+    <div class="rail-ver" id="railVer">v1.0</div>
+  </nav>
+
+  <div class="stage" id="stage">
+
+    <!-- ===== Home ===== -->
+    <main id="viewHome">
+      <section class="home-hero">
+        <div class="hh-txt">
+          <span class="xm-tag xmas-only" data-i="xm_tag"></span>
+          <span class="hh-eyebrow"><i class="dot"></i><span data-i="home_eyebrow"></span></span>
+          <h1 data-ih="home_h"></h1>
+          <p data-i="home_p"></p>
+          <div class="hh-cta">
+            <button class="btn pri lg" id="hGames"><i class="ico" data-ic="game"></i><span data-i="home_cta"></span><i class="ico arr" data-ic="arrow"></i></button>
+            <button class="btn ghost lg" id="hFree"><i class="ico" data-ic="gift"></i><span data-i="home_cta2"></span></button>
+          </div>
+          <div class="hh-stores"><span class="st steam"><i></i>Steam</span><span class="st epic"><i></i>Epic Games</span><small data-i="home_stores"></small></div>
+        </div>
+        <div class="hh-art" id="hArt" aria-hidden="true"></div>
+      </section>
+
+      <section class="hstats" id="hStats"></section>
+
+      <section id="hFreeSec" class="hidden">
+        <div class="sec-h"><i class="bar"></i><h3 data-i="free_title"></h3><button class="btn ghost sm" id="hFreeAll" style="margin-inline-start:auto"><span data-i="home_see_all"></span><i class="ico arr" data-ic="arrow"></i></button></div>
+        <div class="strip" id="hFreeRow"></div>
+      </section>
+
+      <div class="sec-h"><i class="bar"></i><h3 data-i="home_explore"></h3><span class="mt" data-i="home_explore_d"></span></div>
+      <section class="tiles" id="hTiles"></section>
+
+      <div class="sec-h"><i class="bar"></i><h3 data-i="home_genres"></h3></div>
+      <section class="gtiles" id="hGenres"></section>
+
+      <section id="hTrendSec">
+        <div class="sec-h"><i class="bar"></i><h3 data-i="res_trending"></h3><button class="btn ghost sm" id="hTrendAll" style="margin-inline-start:auto"><span data-i="home_see_all"></span><i class="ico arr" data-ic="arrow"></i></button></div>
+        <div class="grid" id="hTrend"></div>
+      </section>
+    </main>
+
+    <!-- ===== Games (everything in one page) ===== -->
+    <main id="viewGames" class="hidden">
+      <section class="ghead">
+        <div class="gh-ic"><i class="ico" data-ic="game"></i></div>
+        <div class="grow">
+          <span class="xm-tag xmas-only" data-i="xm_tag"></span>
+          <h2 data-i="games_title"></h2>
+          <p data-i="games_sub"></p>
+        </div>
+      </section>
+
+      <div class="gtabs-wrap">
+        <div class="gtabs" id="gTabs" role="tablist" data-ta="src_filter">
+          <button data-tab="all" class="on" role="tab"><i class="ico" data-ic="game"></i><span data-i="tab_all"></span></button>
+          <button data-tab="steam" role="tab"><i class="ico" data-ic="steam"></i><span>Steam</span><i class="dot wait" id="dSteam"></i></button>
+          <button data-tab="epic" role="tab"><i class="ico" data-ic="epic"></i><span>Epic Games</span><i class="dot wait" id="dEpic"></i></button>
+          <button data-tab="free" role="tab"><i class="ico" data-ic="gift"></i><span data-i="tab_free"></span><b class="badge hidden" id="tabBadge">0</b></button>
+        </div>
+      </div>
+
+      <!-- browse (All / Steam / Epic) -->
+      <div id="gBrowse">
+        <div class="gbar">
+          <div class="fwrap">
+            <button class="fbtn" id="fBtn" aria-haspopup="true" aria-expanded="false"><i class="ico" data-ic="cog"></i><span data-i="f_filters"></span><b class="fcount hidden" id="fCount">0</b><i class="ico chev" data-ic="chev"></i></button>
+            <div class="fmenu hidden" id="fMenu" role="menu">
+              <div class="fm-sec"><label data-i="f_price"></label>
+                <div class="seg" id="segPrice"><button data-v="all" class="on" data-i="f_all"></button><button data-v="free" data-i="f_free"></button><button data-v="budget" data-i="f_budget"></button></div>
+                <div class="num hidden" id="budgetBox"><span data-i="f_upto"></span><input id="budget" type="number" min="1" max="200" value="15"><span>$</span></div>
+              </div>
+              <div class="fm-sec"><label data-i="f_offers"></label>
+                <button class="tgl" id="dealsBtn"><i class="ico" data-ic="tag"></i><span data-i="f_deals"></span></button>
+              </div>
+              <div class="fm-sec"><label data-i="f_genre"></label><small class="fhint" data-i="f_genre_hint"></small>
+                <div class="chips" id="chips"></div>
+              </div>
+              <div class="fm-sec"><label data-i="f_mp"></label>
+                <button class="tgl" id="mpBtn"><i class="ico" data-ic="game"></i><span data-i="mp_title"></span></button>
+                <div id="mpOpts" class="hidden">
+                  <div class="seg" id="segMode"><button data-m="any" class="on" data-i="mp_any"></button><button data-m="online" data-i="mp_online"></button><button data-m="local" data-i="mp_local"></button><button data-m="coop" data-i="mp_coop"></button></div>
+                  <label class="sublab" data-i="f_players"></label>
+                  <div class="seg" id="segPlayers"><button data-n="0" class="on" data-i="f_all"></button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5+</button></div>
+                  <small class="fhint" data-i="f_players_hint"></small>
+                </div>
+              </div>
+              <div class="fm-foot"><button class="btn ghost sm" id="fClear" data-i="f_clear"></button><button class="btn pri sm" id="fDone" data-i="f_done"></button></div>
+            </div>
+          </div>
+          <div class="fg sortg"><label data-i="f_sort"></label>
+            <select id="sort"><option value="rel" data-i="s_rel"></option><option value="rating" data-i="s_rating"></option><option value="price" data-i="s_price"></option><option value="new" data-i="s_new"></option></select>
+          </div>
+          <div class="factive" id="fActive"></div>
+        </div>
+
+        <div id="gNotice"></div>
+
+        <section id="freeSec" class="hidden">
+          <div class="sec-h"><i class="bar"></i><h3 data-i="free_title"></h3><span class="mt" data-i="free_sub"></span></div>
+          <div class="strip" id="freeRow"></div>
+        </section>
+
+        <section>
+          <div class="sec-h"><i class="bar"></i><h3 id="resTitle"></h3><span class="mt" id="meta"></span></div>
+          <div class="grid" id="grid"></div>
+          <div class="morewrap"><button class="btn ghost hidden" id="moreBtn"></button></div>
+        </section>
+      </div>
+
+      <!-- Epic free games hub -->
+      <div id="gFree" class="hidden">
+        <section class="ehead">
+          <div class="elogo"><i class="ico" data-ic="gift"></i></div>
+          <div class="grow">
+            <h2 data-i="epic_free_title"></h2>
+            <p data-i="epic_sub"></p>
+          </div>
+          <div class="eacts">
+            <button class="btn pri" id="eBrowse"><i class="ico" data-ic="compass"></i><span data-i="epic_browse"></span></button>
+            <button class="btn ghost" id="eLauncher"><i class="ico" data-ic="game"></i><span data-i="epic_launcher"></span></button>
+            <button class="btn ghost" id="eRefresh"><i class="ico" data-ic="refresh"></i><span data-i="epic_refresh"></span></button>
+          </div>
+        </section>
+        <div id="eNotice"></div>
+        <section class="stats" id="eStats"></section>
+
+        <div class="sec-h"><i class="bar"></i><h3 data-i="epic_now"></h3>
+          <button class="btn pri sm" id="eClaimAll" style="margin-inline-start:auto"><i class="ico" data-ic="gift"></i><span data-i="epic_claim_all"></span></button></div>
+        <div class="hubgrid" id="eFreeRow"></div>
+
+        <div class="sec-h"><i class="bar"></i><h3 data-i="epic_soon"></h3><span class="mt" data-i="epic_soon_d"></span></div>
+        <div class="hubgrid" id="eSoonRow"></div>
+      </div>
+    </main>
+
+    <!-- ===== Voice rooms ===== -->
+    <main id="viewVoice" class="hidden">
+      <section class="ghead vhead">
+        <div class="gh-ic"><i class="ico" data-ic="headset"></i></div>
+        <div class="grow">
+          <h2 data-i="v_title"></h2>
+          <p data-i="v_sub"></p>
+        </div>
+        <div class="vstat" id="vStat"><i class="dot wait" id="vDot"></i><span id="vStatTxt"></span></div>
+        <button class="btn ghost sm" id="vOpenSet"><i class="ico" data-ic="cog"></i><span data-i="v_settings"></span></button>
+      </section>
+
+      <div id="vNotice"></div>
+      <div id="vLobby"></div>      <!-- all games -->
+      <div id="vGame" class="hidden"></div>   <!-- rooms of one game -->
+      <div id="vCall" class="hidden"></div>   <!-- inside a room -->
+    </main>
+
+    <!-- ===== Settings ===== -->
+    <main id="viewSettings" class="hidden">
+      <div class="set-h">
+        <div class="set-h-tx"><h2 data-i="set_title"></h2><p data-i="set_sub"></p></div>
+        <div class="set-quick">
+          <div class="seg" id="qLang" role="group" aria-label="Language">
+            <button data-lg="ar">العربية</button>
+            <button data-lg="en">English</button>
+          </div>
+          <div class="seg" id="qTheme" role="group" aria-label="Theme">
+            <button data-th="dark"><i class="ico" data-ic="moon"></i><span data-i="theme_night"></span></button>
+            <button data-th="light"><i class="ico" data-ic="sun"></i><span data-i="theme_day"></span></button>
+            <button data-th="xmas"><i class="ico" data-ic="snow"></i><span data-i="theme_xmas"></span></button>
+          </div>
+        </div>
+      </div>
+
+      <nav class="set-tabs" id="setNav" aria-label="settings">
+        <button class="sn-item on" data-go="look"><i class="ico" data-ic="palette"></i><b data-i="tab_look"></b><em class="sn-st" id="snTheme"></em></button>
+        <button class="sn-item" data-go="sound"><i class="ico" data-ic="speaker"></i><b data-i="set_sound"></b><em class="sn-st" id="snSound"></em></button>
+        <button class="sn-item" data-go="app"><i class="ico" data-ic="bell"></i><b data-i="set_app"></b><em class="sn-st" id="snApp"></em></button>
+        <button class="sn-item" data-go="updates"><i class="ico" data-ic="bolt"></i><b data-i="set_updates"></b><em class="sn-st" id="snUpdates"></em></button>
+        <button class="sn-item" data-go="about"><i class="ico" data-ic="info"></i><b data-i="set_about"></b><em class="sn-st" id="snAbout"></em></button>
+      </nav>
+
+      <div class="set-body">
+
+      <section class="sset" id="sec-theme" data-grp="look">
+        <h3><i class="ico" data-ic="moon"></i><span data-i="set_theme"></span></h3>
+        <p data-i="set_theme_d"></p>
+        <div class="opts" id="optTheme">
+          <button class="opt" data-th="dark"><span class="oi"><i class="ico" data-ic="moon"></i></span><span><b data-i="theme_night"></b><small data-i="theme_night_d"></small></span><span class="ck"><i class="ico" data-ic="check"></i></span></button>
+          <button class="opt" data-th="light"><span class="oi"><i class="ico" data-ic="sun"></i></span><span><b data-i="theme_day"></b><small data-i="theme_day_d"></small></span><span class="ck"><i class="ico" data-ic="check"></i></span></button>
+          <button class="opt" data-th="xmas"><span class="oi"><i class="ico" data-ic="snow"></i></span><span><b data-i="theme_xmas"></b><small data-i="theme_xmas_d"></small></span><span class="ck"><i class="ico" data-ic="check"></i></span></button>
+        </div>
+      </section>
+
+      <section class="sset half" id="sec-bg" data-grp="look">
+        <h3><i class="ico" data-ic="palette"></i><span data-i="set_bg"></span></h3>
+        <p data-i="set_bg_d"></p>
+        <div class="swatches" id="bgSwatches">
+          <button class="swc none" data-hue="" data-i="bg_default" title="Default"></button>
+          <button class="swc" data-hue="0" style="--c:hsl(0,85%,55%)" data-t="bg_red"></button>
+          <button class="swc" data-hue="28" style="--c:hsl(28,95%,55%)" data-t="bg_orange"></button>
+          <button class="swc" data-hue="52" style="--c:hsl(52,95%,52%)" data-t="bg_yellow"></button>
+          <button class="swc" data-hue="130" style="--c:hsl(130,65%,45%)" data-t="bg_green"></button>
+          <button class="swc" data-hue="205" style="--c:hsl(205,90%,55%)" data-t="bg_blue"></button>
+          <button class="swc" data-hue="245" style="--c:hsl(245,80%,60%)" data-t="bg_indigo"></button>
+          <button class="swc" data-hue="280" style="--c:hsl(280,75%,58%)" data-t="bg_violet"></button>
+        </div>
+        <div class="srow"><div class="tx"><b data-i="bg_custom"></b><small data-i="bg_custom_d"></small></div><input type="range" id="bgHue" class="hue" min="0" max="360" step="1" data-silent="1"></div>
+      </section>
+
+      <section class="sset half" id="sec-lang" data-grp="look">
+        <h3><i class="ico" data-ic="globe"></i><span data-i="set_lang"></span></h3>
+        <p data-i="set_lang_d"></p>
+        <div class="opts" id="optLang">
+          <button class="opt" data-lg="ar"><span class="oi"><i class="ico" data-ic="globe"></i></span><span><b>العربية</b><small>Arabic · RTL</small></span><span class="ck"><i class="ico" data-ic="check"></i></span></button>
+          <button class="opt" data-lg="en"><span class="oi"><i class="ico" data-ic="globe"></i></span><span><b>English</b><small>الإنجليزية · LTR</small></span><span class="ck"><i class="ico" data-ic="check"></i></span></button>
+        </div>
+      </section>
+
+      <section class="sset" id="sec-sound" data-grp="sound">
+        <h3><i class="ico" data-ic="speaker"></i><span data-i="set_sound"></span></h3>
+        <p data-i="set_sound_d"></p>
+        <div class="srow"><div class="tx"><b data-i="snd_on"></b><small data-i="snd_on_d"></small></div><button class="sw" id="swSound" data-silent="1" role="switch"></button></div>
+        <div class="srow"><div class="tx"><b data-i="snd_vol"></b><small data-i="snd_vol_d"></small></div><input type="range" id="vol" min="0" max="100" step="1" data-silent="1"></div>
+        <div class="srow"><div class="tx"><b data-i="snd_hover"></b><small data-i="snd_hover_d"></small></div><button class="sw" id="swHover" data-silent="1" role="switch"></button></div>
+        <div class="srow"><div class="tx"><b data-i="snd_test"></b><small data-i="snd_test_d"></small></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-test="click" data-silent="1">Click</button><button class="btn ghost sm" data-test="success" data-silent="1">Success</button><button class="btn ghost sm" data-test="error" data-silent="1">Error</button><button class="btn ghost sm" data-test="free" data-silent="1">Free game</button></div></div>
+      </section>
+
+      <section class="sset" id="sec-app" data-grp="app">
+        <h3><i class="ico" data-ic="bell"></i><span data-i="set_app"></span></h3>
+        <p data-i="set_app_d"></p>
+        <div class="srow"><div class="tx"><b data-i="app_notify"></b><small data-i="app_notify_d"></small></div><button class="sw" id="swNotify" role="switch"></button></div>
+        <div class="srow"><div class="tx"><b data-i="app_tray"></b><small data-i="app_tray_d"></small></div><button class="sw" id="swTray" role="switch"></button></div>
+      </section>
+
+      <section class="sset" id="sec-diag" data-grp="app">
+        <h3><i class="ico" data-ic="pulse"></i><span data-i="set_diag"></span></h3>
+        <p data-i="diag_desc"></p>
+        <button class="btn ghost" id="diagBtn"></button>
+        <div id="diagOut"></div>
+      </section>
+
+      <section class="sset" id="sec-updates" data-grp="updates">
+        <h3><i class="ico" data-ic="bolt"></i><span data-i="set_updates"></span></h3>
+        <p data-i="upd_desc"></p>
+        <div class="upd-hero" id="updHero" data-st="idle">
+          <span class="uh-ic" id="ubIc"></span>
+          <div class="uh-tx"><b id="ubTitle"></b><small id="ubSub"></small></div>
+          <span class="uh-vs hidden" id="ubVs"></span>
+        </div>
+        <div class="upd-tiles">
+          <div class="upd-tile" id="utCur"><span data-i="upd_cur_ver"></span><b id="utCurV">—</b><small id="utCurD"></small></div>
+          <div class="upd-tile" id="utNew"><span data-i="upd_latest"></span><b id="utNewV">—</b><small id="utNewD"></small></div>
+        </div>
+        <div class="upd-prog hidden" id="ubProg"><div class="ub-bar"><i id="ubFill"></i></div><span id="ubPct"></span></div>
+        <div class="upd-rows" id="updRows"></div>
+        <div class="ub-notes hidden" id="ubNotes"></div>
+        <div class="upd-act">
+          <button class="btn ghost sm" id="ubCheck" data-silent="1"><i class="ico" data-ic="refresh"></i><span id="ubCheckT"></span></button>
+          <button class="btn pri sm hidden" id="ubBtn" data-silent="1"></button>
+        </div>
+        <div class="srow"><div class="tx"><b data-i="upd_auto"></b><small data-i="upd_auto_d"></small></div><button class="sw" id="swUpd" role="switch"></button></div>
+      </section>
+
+      <section class="sset" id="sec-about" data-grp="about">
+        <h3><i class="ico" data-ic="info"></i><span data-i="set_about"></span></h3>
+        <p data-i="about_text" style="margin-bottom:6px"></p>
+        <p id="aboutVer" style="margin:0;direction:ltr;text-align:start"></p>
+      </section>
+      </div>
+    </main>
+
+    <footer data-i="footer"></footer>
+  </div>
+</div>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+<div id="veil"></div>
+<aside id="panel" aria-hidden="true"><button class="pclose" id="pclose" aria-label="close"><i class="ico" data-ic="close"></i></button><div id="pcontent"></div></aside>
+<div id="toasts"></div>
+<div id="vcBar" class="vcbar hidden" role="region"></div>
+<div id="vModal" class="vmodal hidden" role="dialog" aria-modal="true"><div class="vm-card" id="vModalBody"></div></div>
+<div id="vAudio" aria-hidden="true"></div>
+<div id="axUpd" class="axupd hidden" role="dialog" aria-modal="true"></div>
+
+<script src="js/sound.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/xmas.js"></script>
+<script src="js/voice.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
