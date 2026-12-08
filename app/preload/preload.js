@@ -18,6 +18,10 @@ contextBridge.exposeInMainWorld('gv', {
   },
   openExternal: (url) => ipcRenderer.invoke('shell:open', url),
   copy: (text) => ipcRenderer.invoke('clipboard:write', text),
+  voice: {
+    config: () => ipcRenderer.invoke('voice:config'),
+    host: () => ipcRenderer.invoke('voice:host')
+  },
   info: () => ipcRenderer.invoke('app:info'),
   langChanged: () => ipcRenderer.send('app:lang-changed'),
   onNavigate: (cb) => ipcRenderer.on('app:navigate', (_e, view) => cb(view))

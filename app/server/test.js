@@ -83,6 +83,11 @@ function client(port, name) {
   const st = dan.last('stats').stats;
   assert.strictEqual((st.g.fortnite || { r: 0 }).r, 0, 'empty room removed');
 
+  /* --- ping / version --- */
+  ali.send({ t: 'ping', ts: 42 }); await wait(60);
+  assert.strictEqual(ali.last('pong').ts, 42, 'ping answered');
+  assert(ali.log[0].v && ali.log[0].ice.length, 'welcome carries version + ICE list');
+
   console.log('✔ all voice server tests passed');
   process.exit(0);
 })().catch((e) => { console.error('✘', e); process.exit(1); });

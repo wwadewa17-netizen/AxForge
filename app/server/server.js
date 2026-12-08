@@ -1,19 +1,19 @@
 'use strict';
 /*
- * AxForge Voice Server 1.0
+ * AxForge Voice Server 1.2
  * - one lobby for every game (fortnite, rocketleague, ...): each game has its own list of voice rooms
  * - rooms are PUBLIC (anyone can enter) or PRIVATE (the creator sets a code, only people who know it can enter)
  * - room size chosen by the creator (2..MAX_ROOM), owner can kick, mic / deafen state is shared with the room
  * - WebRTC signaling relay (audio travels peer-to-peer between players, NOT through this server)
  *
  * env: PORT (8787) · MAX_PER_IP (12) · TRUST_PROXY=1 (read x-forwarded-for) ·
- *      TURN_URL / TURN_USER / TURN_PASS (optional TURN for strict NATs) · ICE_JSON (full override)
+ *      TURN_URL / TURN_USER / TURN_PASS (your own TURN for strict NATs) · NO_PUBLIC_TURN=1 · ICE_JSON (full override)
  */
 const http = require('http');
 const crypto = require('crypto');
 const { WebSocketServer } = require('./vendor/ws');
 
-const VERSION = '1.0.0';
+const VERSION = '1.2.0';
 const PORT = +process.env.PORT || 8787;
 const MAX_PER_IP = +process.env.MAX_PER_IP || 12;
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -21,10 +21,15 @@ const MAX_ROOM = 10;           // WebRTC mesh (audio only): every member connect
 const DEF_ROOM = 5;
 const MAX_ROOMS = 2000;
 
+/* STUN finds the direct route between two players. TURN is the relay used when a strict network blocks it:
+   your own (TURN_URL...) goes first, then a free public relay as a best-effort fallback (NO_PUBLIC_TURN=1 removes it). */
 function iceServers() {
   if (process.env.ICE_JSON) { try { return JSON.parse(process.env.ICE_JSON); } catch (e) { /* fall through */ } }
-  const s = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  const s = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
   if (process.env.TURN_URL) s.push({ urls: process.env.TURN_URL.split(','), username: process.env.TURN_USER || '', credential: process.env.TURN_PASS || '' });
+  else if (process.env.NO_PUBLIC_TURN !== '1') {
+    s.push({ urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' });
+  }
   return s;
 }
 
@@ -118,7 +123,7 @@ function listRooms(game) {
 const server = http.createServer((req, res) => {
   if (req.url === '/health' || req.url === '/') {
     const s = stats();
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store', 'access-control-allow-origin': '*' });
     return res.end(JSON.stringify({ ok: true, name: 'axforge-voice', version: VERSION, online: s.online, inVoice: s.players, rooms: rooms.size }));
   }
   res.writeHead(404); res.end();
@@ -135,7 +140,7 @@ wss.on('connection', (ws, req) => {
   const c = { id: rid(10), ws, ip, name: cleanName(''), room: null, watch: null, state: cleanState({}), alive: true, tokens: 200, ts: Date.now(), badCode: [] };
   clients.set(c.id, c); dirty = true;
   ws.on('pong', () => { c.alive = true; });
-  send(c, { t: 'welcome', id: c.id, ice: iceServers(), maxRoom: MAX_ROOM, stats: stats() });
+  send(c, { t: 'welcome', id: c.id, v: VERSION, ice: iceServers(), maxRoom: MAX_ROOM, stats: stats() });
 
   ws.on('message', (raw) => {
     const now = Date.now();
@@ -190,6 +195,7 @@ wss.on('connection', (ws, req) => {
         } else return;
         joinRoom(c, room); break;
       }
+      case 'ping': send(c, { t: 'pong', ts: +m.ts || 0 }); break;
       case 'leave': leaveRoom(c); break;
       case 'state': {
         if (!c.room) return;

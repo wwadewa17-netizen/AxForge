@@ -9,7 +9,7 @@ const DEFAULTS = {
   bgHue: null,
   lang: 'ar',
   sound: { enabled: true, volume: 0.6, hover: true },
-  voice: { server: 'ws://localhost:8787', name: '', micId: '', outId: '', noise: true, echo: true, agc: true },
+  voice: { server: '', name: '', micId: '', outId: '', noise: true, echo: true, agc: true },
   notifyFree: true,
   autoUpdate: true,
   closeToTray: false,

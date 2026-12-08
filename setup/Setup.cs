@@ -286,7 +286,7 @@ class Installer
         try { Directory.Delete(tmp, true); } catch { }
     }
 
-    // Reads the app copy that publish.ps1 embedded inside this exe (used when GitHub is unreachable on first install)
+    // Reads the app copy that tools.ps1 embedded inside this exe (used when GitHub is unreachable on first install)
     static bool ExtractEmbedded(string zipOut)
     {
         try

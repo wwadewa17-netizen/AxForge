@@ -140,4 +140,19 @@ function firstRunPrefs() {
   } catch (e) { return {}; }
 }
 
-module.exports = { register, stop, firstRunPrefs, checkUpdate, APP_VERSION, APP_DATE, GH_REPO };
+// عنوان خادم الصوت المشترك: الحقل voiceServer في app/package.json (يُقرأ من GitHub فيتغيّر عند الجميع بدون تحديث البرنامج).
+// The shared voice server address: the "voiceServer" field of app/package.json, read live from GitHub (cached 10 min), else the bundled value.
+let vsCache = null;
+async function voiceServerUrl() {
+  if (vsCache && Date.now() - vsCache.t < 10 * 60 * 1000) return vsCache.v;
+  let v = '';
+  for (const src of UPD_SOURCES().slice(0, 4)) {
+    const r = await fetchFromSource(src);
+    if (r.pkg) { v = String(r.pkg.voiceServer || '').trim(); break; }
+  }
+  if (!v) v = String(APP_PKG.voiceServer || '').trim();
+  vsCache = { t: Date.now(), v };
+  return v;
+}
+
+module.exports = { register, stop, firstRunPrefs, checkUpdate, voiceServerUrl, APP_VERSION, APP_DATE, GH_REPO };

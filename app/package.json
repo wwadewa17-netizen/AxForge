@@ -5,20 +5,25 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "1.1.0",
-  "releaseDate": "2026-12-08",
+  "version": "1.2.0",
+  "releaseDate": "2026-12-09",
+  "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 1.1.0",
-      "صفحة إعدادات جديدة بتبويبات مرتبة (المظهر واللغة، المؤثرات الصوتية، التطبيق، التحديثات، حول) بدل القائمة الطويلة",
-      "أزرار سريعة أعلى الإعدادات لتغيير اللغة (عربي / English) والمظهر (ليلي / نهاري / كريسماس) بضغطة واحدة",
-      "نظام تحديثات جديد: يفحص GitHub عند التشغيل وكل 30 دقيقة، وعند الضغط على «تحديث الآن» تُحمَّل الملفات الجديدة داخل مجلد التثبيت ويظهر التقدّم داخل البرنامج، ثم يُغلق البرنامج ويُعاد فتحه تلقائياً"
+      "الإصدار 1.2.0",
+      "الصوتية: خادم مشترك يظهر فيه نفس الغرف لكل اللاعبين (عنوانه يُقرأ من GitHub تلقائياً)، وإن لم يتوفر يعمل خادم محلي داخل البرنامج",
+      "جودة صوت أعلى: Opus مضبوط للكلام مع تصحيح الأخطاء، إلغاء ضوضاء وصدى، وإعادة ربط تلقائية عند ضعف الشبكة أو انقطاعها",
+      "مؤشر جودة الاتصال لكل لاعب (زمن الاستجابة وفقد الحزم)، والعودة التلقائية للغرفة إذا انقطع الخادم لحظياً",
+      "صور احترافية لكل لعبة في صفحة الصوتية من Steam و Epic Games، وغلاف ملوّن أنيق للألعاب غير الموجودة فيهما",
+      "تقليل الملفات: ملف واحد AxForge.cmd بقائمة (بناء · نشر · فحص) بدل ثلاثة ملفات"
     ],
     "en": [
-      "Version 1.1.0",
-      "New settings page with tidy tabs (Look & language, Sound effects, App, Updates, About) instead of the long list",
-      "Quick buttons at the top of Settings to switch language (Arabic / English) and theme (Night / Day / Christmas) in one click",
-      "New update system: checks GitHub on start and every 30 minutes; “Update now” downloads the new files into the install folder with progress shown inside the app, then the app closes and re-opens automatically"
+      "Version 1.2.0",
+      "Voice: one shared server so everybody sees the same rooms (its address is read from GitHub automatically); if none is reachable a built-in local server starts",
+      "Better sound: Opus tuned for speech with error correction, noise + echo suppression, automatic reconnect on weak or dropped links",
+      "Link quality indicator per player (latency and packet loss) and automatic return to the room after a brief server drop",
+      "Professional artwork for every game on the Voice page from Steam and Epic Games, and a tidy coloured cover for games that are on neither",
+      "Fewer files: a single AxForge.cmd menu (build · publish · check) instead of three"
     ]
   }
 }

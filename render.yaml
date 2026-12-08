@@ -1,0 +1,13 @@
+# One-click shared voice server (free): Render.com -> New -> Blueprint -> pick this repo. See README.md.
+services:
+  - type: web
+    name: axforge-voice
+    runtime: node
+    rootDir: app/server
+    plan: free
+    buildCommand: echo ok
+    startCommand: node server.js
+    healthCheckPath: /health
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"

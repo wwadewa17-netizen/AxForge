@@ -24,7 +24,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null, tray = null, quitting = false;
 
-/* ---- built-in voice rooms server: starts with the app, so rooms work with no manual step ---- */
+/* ---- built-in voice server: starts only when no shared server is reachable (see voice:host below) ---- */
 const VOICE_PORT = 8787;
 let voiceHosting = false, voiceSrv = null;
 function lanIps() {
@@ -33,12 +33,15 @@ function lanIps() {
   return out;
 }
 function startVoiceServer() {
-  try {
-    const { server } = require('../server/server.js');
-    voiceSrv = server;
-    server.once('error', (e) => { voiceHosting = false; console.warn('voice server not started:', e.code || e.message); });   // EADDRINUSE: another one is already running — fine
-    server.listen(VOICE_PORT, () => { voiceHosting = true; });
-  } catch (e) { console.warn('voice server unavailable', e.message); }
+  if (voiceSrv) return Promise.resolve(voiceHosting);
+  return new Promise((resolve) => {
+    try {
+      const { server } = require('../server/server.js');
+      voiceSrv = server;
+      server.once('error', (e) => { voiceHosting = e.code === 'EADDRINUSE'; console.warn('voice server:', e.code || e.message); resolve(voiceHosting); });   // EADDRINUSE: another copy already hosts it — fine
+      server.listen(VOICE_PORT, () => { voiceHosting = true; resolve(true); });
+    } catch (e) { console.warn('voice server unavailable', e.message); resolve(false); }
+  });
 }
 
 function isTrusted(e) {
@@ -148,7 +151,11 @@ handle('epic:free', (force) => epic.freeGames(!!force));
 handle('shell:open', (url) => safeExternal(String(url || '')));
 handle('clipboard:write', (text) => { clipboard.writeText(String(text || '')); return true; });
 updater.register(handle, () => win);          // update:check · update:run (+ event update:progress) — see main/updater.js
-handle('app:info', () => ({ version: updater.APP_VERSION, releaseDate: updater.APP_DATE, electron: process.versions.electron, chrome: process.versions.chrome, platform: process.platform, voicePort: VOICE_PORT, voiceHosting: voiceHosting, ips: lanIps() }));
+handle('app:info', () => ({ version: updater.APP_VERSION, releaseDate: updater.APP_DATE, electron: process.versions.electron, chrome: process.versions.chrome, platform: process.platform, voicePort: VOICE_PORT }));
+
+// Voice: the shared server address (from GitHub) + a built-in server that only starts if the app really needs it (no shared server reachable).
+handle('voice:config', async () => ({ remote: await updater.voiceServerUrl().catch(() => ''), ips: lanIps(), port: VOICE_PORT }));
+handle('voice:host', async () => ({ ok: await startVoiceServer(), ips: lanIps(), port: VOICE_PORT }));
 
 app.on('second-instance', () => showWindow());
 app.on('before-quit', () => { quitting = true; updater.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
@@ -165,7 +172,6 @@ app.whenReady().then(() => {
   });
   session.defaultSession.setPermissionCheckHandler((_w, permission, origin) => permission === 'media' && fromApp(origin));
 
-  startVoiceServer();
   createWindow();
   createTray();
   epic.startScheduler(() => showWindow('epic'));
