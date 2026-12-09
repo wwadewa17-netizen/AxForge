@@ -9,6 +9,13 @@ const SHARE=(()=>{
   let ctx=null, stream=null, aTrack=null, busy=false, deaf=false;
   const views=new Map();                       // key ('me' or a peer id) -> {key,name,stream,local,video,vol,muted}
   let sel=null, hidden=false;
+  /* quality presets: shown in the picker, applied to the capture and to the sender bitrate (voice.js asks SHARE.quality()) */
+  const QS={smooth:{id:'smooth',h:720,w:1280,fps:30,br:2500000,l:'720p · 30fps'},balanced:{id:'balanced',h:1080,w:1920,fps:30,br:4500000,l:'1080p · 30fps'},ultra:{id:'ultra',h:1080,w:1920,fps:60,br:8000000,l:'1080p · 60fps'}};
+  let qid='ultra'; try{ const v=localStorage.getItem('axf_shq'); if(QS[v]) qid=v; }catch(e){}
+  const quality=()=>QS[qid];
+  const setQ=id=>{ if(!QS[id]) return; qid=id; try{ localStorage.setItem('axf_shq',id); }catch(e){} };
+  const L=(ar,en)=>(typeof lang!=='undefined'&&lang==='ar')?ar:en;
+  const QN={smooth:[L('سلس','Smooth'),L('للنت الضعيف','Weak connection')],balanced:[L('متوازن','Balanced'),L('وضوح عالٍ بثبات','Sharp and steady')],ultra:[L('فائق','Ultra'),L('الأفضل للألعاب','Best for games')]};
 
   function init(c){ ctx=c; }
   const changed=()=>{ try{ ctx&&ctx.changed&&ctx.changed(); }catch(e){} };      // the room tiles show a LIVE badge on whoever is sharing
@@ -30,7 +37,7 @@ const SHARE=(()=>{
     ctx.open('<h3>'+ic('screen')+esc(t('sh_title'))+'</h3><p class="vm-p">'+esc(t('sh_pick'))+'</p>'
       +(screens.length?'<div class="sh-sec">'+esc(t('sh_screens'))+'</div><div class="sh-grid">'+screens.map(card).join('')+'</div>':'')
       +(wins.length?'<div class="sh-sec">'+esc(t('sh_windows'))+'</div><div class="sh-grid">'+wins.map(card).join('')+'</div>':'')
-      +'<div class="sh-q"><span>'+esc(t('sh_q'))+'</span><b>1080p · 60fps</b></div>'
+      +'<div class="sh-sec">'+esc(t('sh_q'))+'</div><div class="sh-qs">'+Object.keys(QS).map(k=>'<button type="button" class="sh-qb'+(k===qid?' on':'')+'" data-q="'+k+'"><b>'+esc(QN[k][0])+'</b><span>'+QS[k].l+'</span><small>'+esc(QN[k][1])+'</small></button>').join('')+'</div>'
       +'<label class="sh-opt"><input type="checkbox" id="shAudChk"><span><b id="shAudT"></b><small id="shAudH"></small></span></label>'
       +'<div class="vm-foot"><button class="btn ghost" data-vm="close">'+esc(t('v_cancel'))+'</button><button class="btn pri" id="shGo" disabled>'+ic('screen')+esc(t('sh_go'))+'</button></div>',()=>{
         const body=$('#vModalBody'), chk=$('#shAudChk'), ttl=$('#shAudT'), hint=$('#shAudH'), go=$('#shGo');
@@ -41,7 +48,7 @@ const SHARE=(()=>{
           ttl.textContent=t(win?'sh_aud_win':'sh_aud_scr'); hint.textContent=t(win?'sh_aud_win_h':'sh_aud_scr_h'); go.disabled=!src;
         };
         const go1=()=>{ if(!sid) return; body.removeEventListener('click',h); body.removeEventListener('dblclick',dh); pick(sid,!!chk.checked); };
-        const h=e=>{ const b=e.target.closest('[data-sid]'); if(b){ choose(b.dataset.sid); return; } if(e.target.closest('#shGo')) go1(); };
+        const h=e=>{ const qb=e.target.closest('[data-q]'); if(qb){ setQ(qb.dataset.q); body.querySelectorAll('[data-q]').forEach(x=>x.classList.toggle('on',x===qb)); return; } const b=e.target.closest('[data-sid]'); if(b){ choose(b.dataset.sid); return; } if(e.target.closest('#shGo')) go1(); };
         const dh=e=>{ if(e.target.closest('[data-sid]')) go1(); };
         body.addEventListener('click',h); body.addEventListener('dblclick',dh);
         choose((screens[0]||wins[0]).id);
@@ -55,7 +62,7 @@ const SHARE=(()=>{
     if(busy) return; busy=true;
     try{
       await gv.share.pick(id);
-      const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1920,max:1920},height:{ideal:1080,max:1080},frameRate:{ideal:60,max:60}},audio:!!withAudio});
+      const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:QS[qid].w,max:QS[qid].w},height:{ideal:QS[qid].h,max:QS[qid].h},frameRate:{ideal:QS[qid].fps,max:QS[qid].fps}},audio:!!withAudio});
       begin(s);
       if(withAudio&&!s.getAudioTracks().length) toast(t('sh_aud_fail'),'bad');
     }catch(e){ toast(t('sh_err'),'bad'); }
@@ -138,7 +145,7 @@ const SHARE=(()=>{
     }
     const self=cur.local&&all.length===1;
     const aud=cur.stream.getAudioTracks().length>0;
-    let bar='<div class="shs-who"><i class="sh-live"></i><div class="grow"><b>'+esc(cur.local?t('sh_live_you'):t('sh_of',{n:cur.name}))+'</b><small>'+esc(cur.local?t('sh_live_you_s'):(aud?t('sh_hint_aud'):t('sh_noaudio')))+'</small></div></div>';
+    let bar='<div class="shs-who"><i class="sh-live"></i><div class="grow"><b>'+esc(cur.local?t('sh_live_you'):t('sh_of',{n:cur.name}))+'</b><small>'+esc(cur.local?t('sh_live_you_s')+' · '+liveInfo(cur):(aud?t('sh_hint_aud'):t('sh_noaudio')))+'</small></div></div>';
     bar+='<div class="shs-ctl">';
     if(cur.local){
       bar+='<button class="shs-b'+(aTrack&&!aTrack.enabled?' off':'')+'" data-sh="amute"'+(aTrack?'':' disabled')+'>'+(aTrack?ic(aTrack.enabled?'volx':'vol')+esc(t(aTrack.enabled?'sh_mute':'sh_unmute')):ic('volx')+esc(t('sh_noaudio')))+'</button>';
@@ -157,6 +164,7 @@ const SHARE=(()=>{
     if(cur.local){ const tg=document.createElement('span'); tg.className='shs-tag'; tg.innerHTML=ic('screen')+esc(t('sh_preview')); slot.appendChild(tg); }
     cur.video.play().catch(()=>{});
   }
+  function liveInfo(e){ try{ const st=e.stream.getVideoTracks()[0].getSettings(); return (st.height?st.height+'p':QS[qid].l)+(st.frameRate?' · '+Math.round(st.frameRate)+'fps':''); }catch(err){ return QS[qid].l; } }
   function mark(){ document.querySelectorAll('[data-act="share"]').forEach(b=>b.classList.toggle('on',!!stream)); }
 
   /* ---------- panel events (delegated, bound once) ---------- */
@@ -196,5 +204,5 @@ const SHARE=(()=>{
     if(was&&!quiet){ SFX.play('off'); toast(t('sh_stopped')); }
   }
 
-  return {init,toggle,start,stop,active,stream:mediaStream,has,mount,render,remoteOn,remoteOff,setDeaf,reset,_begin:begin};
+  return {init,toggle,start,stop,active,quality,stream:mediaStream,has,mount,render,remoteOn,remoteOff,setDeaf,reset,_begin:begin};
 })();

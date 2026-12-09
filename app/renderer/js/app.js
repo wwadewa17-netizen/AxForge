@@ -654,6 +654,7 @@ function showView(v){
   $('#viewGames').classList.toggle('hidden',v!=='games');
   $('#viewSettings').classList.toggle('hidden',v!=='settings');
   $('#viewVoice').classList.toggle('hidden',v!=='voice');
+  $('#viewGuide').classList.toggle('hidden',v!=='guide');
   const free=state.tab==='free';
   $('#gBrowse').classList.toggle('hidden',free); $('#gFree').classList.toggle('hidden',!free);
   syncNav(); syncFilterUI(); closePanel();
@@ -661,6 +662,7 @@ function showView(v){
   if(v==='settings'){ showSec(curSec); syncSetNav(); }
   if(v==='home') renderHome();
   try{ VOICE.onView(v); }catch(e){ console.warn(e); }
+  try{ GUIDEUI.onView(v); }catch(e){ console.warn(e); }
   try{ AXUI.onView(v); }catch(e){ console.warn(e); }
   if(v==='games'){
     if(free){ renderEpicHub(); if(!epicFree.ts||Date.now()-epicFree.ts>10*60*1000) refreshEpic(false); }
@@ -863,6 +865,7 @@ function setLang(v){
   applyLang(); buildGenres(); syncFilterUI();
   renderFree(); renderEpicHub(); render(); renderHome(); renderGNotice();
   try{ VOICE.rerender(); }catch(e){ console.warn(e); }
+  try{ GUIDEUI.rerender(); }catch(e){}
   try{ AXUI.sync(); }catch(e){}
   if(state.cur){ const it=state.cur; openPanel(it); }
   if($('#diagOut').children.length) $('#diagOut').innerHTML='';
@@ -998,7 +1001,7 @@ function bind(){
   $$('[data-test]').forEach(b=>b.addEventListener('click',()=>SFX.play(b.dataset.test)));
   $('#diagBtn').onclick=runDiag;
   $('#notifyTest').addEventListener('click',async()=>{ let ok=false; try{ ok=await gv.notifyTest(); }catch(e){} toast(t(ok?'app_test_ok':'app_test_fail'),ok?'ok':'bad'); });
-  gv.onNavigate(v=>{ if(v==='epic'){ state.tab='free'; showView('games'); } else if(v==='games'||v==='voice'||v==='home'||v==='settings') showView(v); });
+  gv.onNavigate(v=>{ if(v==='epic'){ state.tab='free'; showView('games'); } else if(v==='games'||v==='voice'||v==='guide'||v==='home'||v==='settings') showView(v); });
 }
 
 /* ================= boot ================= */
@@ -1008,7 +1011,7 @@ async function boot(){
   lang=I18N[SET.lang]?SET.lang:'ar'; theme=(SET.theme==='light'||SET.theme==='xmas')?SET.theme:'dark';
   SFX.configure(SET.sound); SFX.bind(document);
   const set=(p,x)=>{ $('#bar').style.width=p+'%'; $('#stat').textContent=t(x); };
-  paintIcons(); applyTheme(); applyLang(); buildGenres(); bind(); try{ AXA.init({get:()=>SET,save:saveSet}); }catch(e){ console.warn(e); } try{ VOICE.init(); }catch(e){ console.warn(e); } try{ AXUI.init(); }catch(e){ console.warn(e); } syncSettingsUI();
+  paintIcons(); applyTheme(); applyLang(); buildGenres(); bind(); try{ AXA.init({get:()=>SET,save:saveSet}); }catch(e){ console.warn(e); } try{ VOICE.init(); }catch(e){ console.warn(e); } try{ GUIDEUI.init(); }catch(e){ console.warn(e); } try{ AXUI.init(); }catch(e){ console.warn(e); } syncSettingsUI();
   try{ const i=await gv.info(); $('#aboutVer').textContent='AxForge v'+i.version+' · Electron '+i.electron+' · Chromium '+i.chrome; $('#railVer').textContent='v'+i.version; syncSetNav(); }catch(e){}
   initUpdater();
   set(10,'sp_init'); await sleep(350);

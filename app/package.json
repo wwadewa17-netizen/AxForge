@@ -5,25 +5,25 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "1.8",
-  "releaseDate": "2026-12-09",
+  "version": "1.9",
+  "releaseDate": "2026-12-10",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 1.8",
-      "شاشة الغرفة الصوتية: صور الحسابات صارت أكبر وأوضح، وأزرار الميوت والسماعة وغيرها نزلت لأسفل الشاشة",
-      "أثناء مشاركة الشاشة: صورة الشخص الذي يتكلم ترتفع وتظهر بشكل واضح بين شاشة المشاركة وأزرار التحكم",
-      "مشاركة الشاشة بجودة 1080p و60 إطارًا في الثانية",
-      "ملء شاشة احترافي: أزرار التحكم تبقى متاحة وتختفي تلقائيًا عند توقف الماوس (اضغط F أو اضغط مرتين على الصورة، وEsc للخروج)",
-      "خيار الصوت عند اختيار الشاشة أو النافذة: مشاركة صوت الجهاز كاملًا أو بدون صوت"
+      "الإصدار 1.9",
+      "بحث في «تعليم اللعبة»: اكتب سؤالك مثل «كيف أسرق بيت في ROB RUN» فتظهر الإجابة فورًا، بدون إنترنت وبدون API",
+      "ميزة جديدة «تعليم اللعبة» تحت زر الصوت: فعّلها لـ GTA V، وعند تشغيل اللعبة تظهر قائمة أعلى يسار الشاشة (F1 للبدء والخطوة التالية، F3 للسابقة، F2 للإغلاق)، بشرح كامل بالعربي أو الإنجليزي حسب لغة البرنامج، ويمكن إيقافها في أي وقت",
+      "يعمل بدون إنترنت وبدون ذكاء اصطناعي، ويحفظ تقدّمك ويكمل من آخر خطوة",
+      "صفحة الصوت: أفضل 50 لعبة في 2026 بصورها وترتيبها، وتصميم جديد لمربع التكلم ومربع «ألعاب أخرى احترافية»",
+      "مشاركة الشاشة: اختيار الجودة (720p · 1080p/30 · 1080p/60) وعرض الدقة الفعلية"
     ],
     "en": [
-      "Version 1.8",
-      "Voice room screen: account pictures are bigger and clearer, and the mute / deafen / other buttons moved lower on the screen",
-      "While a screen is shared: the picture of whoever is speaking is raised and shown clearly between the shared screen and the control buttons",
-      "Screen sharing in 1080p at 60 fps",
-      "Professional full screen: controls stay available and fade out when the mouse is still (press F or double-click the picture, Esc to exit)",
-      "Sound choice when picking a screen or window: share all computer sound, or none"
+      "Version 1.9",
+      "Search inside “Game Guide”: type a question like “how to rob a house in ROB RUN” and the answer shows instantly — offline, no API",
+      "New “Game Guide” under the Voice button: turn it on for GTA V and, once the game runs, a box appears at the top-left (F1 start / next step, F3 previous, F2 close) with a full lesson in Arabic or English following the app language; you can switch it off any time",
+      "Works offline with no AI and no API, and remembers your progress",
+      "Voice page: top 50 games of 2026 with pictures and ranks, a new Talk box and an “Other Pro Games” box",
+      "Screen sharing: choose the quality (720p · 1080p/30 · 1080p/60) and see the real resolution"
     ]
   }
 }

@@ -6,6 +6,7 @@ const http = require('./http');
 const epic = require('./epic');
 const updater = require('./updater');
 const newgames = require('./newgames');
+const guide = require('./guide');
 const os = require('os');
 
 const DEV = process.argv.includes('--dev');
@@ -176,8 +177,10 @@ handle('app:info', () => ({ version: updater.APP_VERSION, releaseDate: updater.A
 handle('voice:config', async () => { const r = await updater.voiceRemote().catch(() => ({})); return { remote: r.url || '', brokers: r.brokers || null, ice: r.ice || null, ips: lanIps(), port: VOICE_PORT }; });
 handle('voice:host', async () => ({ ok: await startVoiceServer(), ips: lanIps(), port: VOICE_PORT }));
 
+guide.register(handle, ipcMain, () => win, settings);      // Game Guide: guide:status · guide:set · guide:step · guide:test — see main/guide.js
+
 app.on('second-instance', () => showWindow());
-app.on('before-quit', () => { quitting = true; updater.stop(); newgames.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
+app.on('before-quit', () => { quitting = true; guide.stop(); updater.stop(); newgames.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
 app.on('window-all-closed', () => { if (!settings.get().closeToTray || quitting) app.quit(); });
 app.on('activate', () => { if (!win) createWindow(); });
 

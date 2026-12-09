@@ -11,70 +11,66 @@ const VOICE=(()=>{
   /* Add a game: id (letters/digits), English name, Arabic name, two colours, emoji,
      steam = Steam app id(s) (artwork from Steam's CDN), epic = Epic store search word (artwork from Epic when it is not on Steam). */
   /* loc:1 = a bundled cover exists in img/games/.  A game with no picture at all (no Steam/Epic art and no bundled cover) is never shown. */
+  /* r = rank in the 2026 top 50 (Steam 24h peaks Jun-Dec 2026 from SteamDB/SteamCharts mirrors + the big off-Steam titles by daily players);
+     k = Steam 24h peak in 2026 when a figure was found.  A game whose picture can't be loaded is removed from the list automatically. */
   const ALL_GAMES=[
-    {id:'talk',        n:'Talk',                ar:'التكلم',              c:['#ec4899','#7c3aed'],e:'🎙️',loc:1},
-    {id:'fortnite',    n:'Fortnite',            ar:'فورتنايت',            c:['#7c3aed','#22d3ee'],e:'🪂',epic:'Fortnite',loc:1},
-    {id:'chatting',    n:'Just Chatting',       ar:'دردشة',               c:['#14b8a6','#6366f1'],e:'💬',loc:1},
-    {id:'rocketleague',n:'Rocket League',       ar:'روكت ليق',            c:['#0a5bff','#ff8a1f'],e:'🚀',steam:[252950],epic:'Rocket League',loc:1},
-    {id:'valorant',    n:'Valorant',            ar:'فالورانت',            c:['#ff4655','#7a1c2a'],e:'🎯',loc:1},
-    {id:'cs2',         n:'Counter-Strike 2',    ar:'كاونتر سترايك 2',     c:['#f59e0b','#1f2937'],e:'💣',steam:[730],loc:1},
-    {id:'cod',         n:'Call of Duty',        ar:'كول أوف ديوتي',       c:['#16a34a','#0f172a'],e:'🎖️',steam:[1962663,2933620],loc:1},
-    {id:'apex',        n:'Apex Legends',        ar:'أبكس ليجندز',         c:['#ef4444','#7f1d1d'],e:'🦅',steam:[1172470],loc:1},
-    {id:'pubg',        n:'PUBG',                ar:'ببجي',                c:['#f59e0b','#92400e'],e:'🪖',steam:[578080],loc:1},
-    {id:'lol',         n:'League of Legends',   ar:'ليج أوف ليجندز',      c:['#0ea5e9','#1e3a8a'],e:'⚔️',loc:1},
-    {id:'overwatch',   n:'Overwatch 2',         ar:'أوفرواتش 2',          c:['#f97316','#1d4ed8'],e:'🦸',steam:[2357570],loc:1},
-    {id:'r6',          n:'Rainbow Six Siege',   ar:'رينبو سيكس سيج',      c:['#3b82f6','#0f172a'],e:'🛡️',steam:[359550],loc:1},
-    {id:'minecraft',   n:'Minecraft',           ar:'ماين كرافت',          c:['#22c55e','#78350f'],e:'⛏️',loc:1},
-    {id:'gta',         n:'GTA V',               ar:'جي تي أي 5',          c:['#84cc16','#047857'],e:'🚓',steam:[271590],loc:1},
-    {id:'roblox',      n:'Roblox',              ar:'روبلوكس',             c:['#ef4444','#374151'],e:'🧱',loc:1},
-    {id:'fc',          n:'EA FC',               ar:'إي إيه إف سي',        c:['#10b981','#065f46'],e:'⚽',steam:[3405690,2669320,2195250],loc:1},
-    {id:'amongus',     n:'Among Us',            ar:'أمونج أس',            c:['#f43f5e','#4c1d95'],e:'🛸',steam:[945360],loc:1},
-    /* ---- more games (artwork comes from Steam; a game whose picture can't be found is removed from the list) ---- */
-    {id:'dota2',       n:'Dota 2',              ar:'دوتا 2',              c:['#b91c1c','#111827'],e:'🗡️',steam:[570]},
-    {id:'tf2',         n:'Team Fortress 2',     ar:'تيم فورترس 2',        c:['#ea580c','#1e3a8a'],e:'🔫',steam:[440]},
-    {id:'rust',        n:'Rust',                ar:'راست',                c:['#b45309','#292524'],e:'🏚️',steam:[252490]},
-    {id:'destiny2',    n:'Destiny 2',           ar:'ديستني 2',            c:['#6366f1','#0f172a'],e:'🌌',steam:[1085660]},
-    {id:'warframe',    n:'Warframe',            ar:'وورفريم',             c:['#0891b2','#1e1b4b'],e:'🥷',steam:[230410]},
-    {id:'helldivers2', n:'Helldivers 2',        ar:'هيل ديفرز 2',         c:['#eab308','#1c1917'],e:'🪂',steam:[553850]},
-    {id:'marvelrivals',n:'Marvel Rivals',       ar:'مارفل رايفلز',        c:['#dc2626','#1e40af'],e:'🦸',steam:[2767030]},
-    {id:'thefinals',   n:'THE FINALS',          ar:'ذا فاينلز',           c:['#f59e0b','#7f1d1d'],e:'🏆',steam:[2073850]},
-    {id:'deltaforce',  n:'Delta Force',         ar:'دلتا فورس',           c:['#65a30d','#1c1917'],e:'🎖️',steam:[2507950]},
-    {id:'bf2042',      n:'Battlefield 2042',    ar:'باتلفيلد 2042',       c:['#0ea5e9','#0f172a'],e:'🚁',steam:[1517290]},
-    {id:'l4d2',        n:'Left 4 Dead 2',       ar:'ليفت فور ديد 2',      c:['#b91c1c','#1c1917'],e:'🧟',steam:[550]},
-    {id:'dbd',         n:'Dead by Daylight',    ar:'ديد باي ديلايت',      c:['#991b1b','#0c0a09'],e:'🔪',steam:[381210]},
-    {id:'phasmo',      n:'Phasmophobia',        ar:'فاسموفوبيا',          c:['#4f46e5','#0f172a'],e:'👻',steam:[739630]},
-    {id:'lethal',      n:'Lethal Company',      ar:'ليثال كومباني',       c:['#f97316','#1c1917'],e:'👾',steam:[1966720]},
-    {id:'contentwarn', n:'Content Warning',     ar:'كونتنت وورنينج',      c:['#e11d48','#1e1b4b'],e:'📹',steam:[2881650]},
-    {id:'palworld',    n:'Palworld',            ar:'بال وورلد',           c:['#16a34a','#0369a1'],e:'🐾',steam:[1623730]},
-    {id:'ark',         n:'ARK: Survival Evolved',ar:'آرك',                c:['#15803d','#78350f'],e:'🦖',steam:[346110]},
-    {id:'valheim',     n:'Valheim',             ar:'فالهايم',             c:['#0e7490','#1c1917'],e:'🛡️',steam:[892970]},
-    {id:'seaofthieves',n:'Sea of Thieves',      ar:'سي أوف ثيفز',         c:['#0891b2','#92400e'],e:'🏴‍☠️',steam:[1172620]},
-    {id:'terraria',    n:'Terraria',            ar:'تيراريا',             c:['#16a34a','#1e3a8a'],e:'🌳',steam:[105600]},
-    {id:'stardew',     n:'Stardew Valley',      ar:'ستاردو فالي',         c:['#84cc16','#b45309'],e:'🌾',steam:[413150]},
-    {id:'fallguys',    n:'Fall Guys',           ar:'فول جايز',            c:['#ec4899','#f59e0b'],e:'🫘',steam:[1097150]},
-    {id:'deeprock',    n:'Deep Rock Galactic',  ar:'ديب روك جالاكتيك',    c:['#f59e0b','#1c1917'],e:'⛏️',steam:[548430]},
-    {id:'overcooked2', n:'Overcooked! 2',       ar:'أوفركوكد 2',          c:['#f97316','#be123c'],e:'🍳',steam:[728880]},
-    {id:'ittakestwo',  n:'It Takes Two',        ar:'إت تيكس تو',          c:['#f59e0b','#be185d'],e:'💞',steam:[1426210]},
-    {id:'gmod',        n:"Garry's Mod",         ar:'جاريز مود',           c:['#0ea5e9','#0f172a'],e:'🔧',steam:[4000]},
-    {id:'eldenring',   n:'Elden Ring',          ar:'إلدن رينج',           c:['#ca8a04','#1c1917'],e:'💍',steam:[1245620]},
-    {id:'brawlhalla',  n:'Brawlhalla',          ar:'برولهالا',            c:['#2563eb','#7c3aed'],e:'🥊',steam:[291550]},
-    {id:'naraka',      n:'NARAKA: BLADEPOINT',  ar:'ناراكا',              c:['#dc2626','#1c1917'],e:'⚔️',steam:[1203220]},
-    {id:'warthunder',  n:'War Thunder',         ar:'وور ثاندر',           c:['#65a30d','#1f2937'],e:'✈️',steam:[236390]},
-    {id:'aoe2',        n:'Age of Empires II',   ar:'عصر الإمبراطوريات 2', c:['#b45309','#1e3a8a'],e:'🏰',steam:[813780]},
-    {id:'poe',         n:'Path of Exile',       ar:'باث أوف إكسايل',      c:['#a16207','#1c1917'],e:'🔮',steam:[238960]},
-    {id:'payday2',     n:'PAYDAY 2',            ar:'بايداي 2',            c:['#dc2626','#1c1917'],e:'💰',steam:[218620]},
-    {id:'zomboid',     n:'Project Zomboid',     ar:'بروجكت زومبويد',      c:['#65a30d','#1c1917'],e:'🧟',steam:[108600]},
-    {id:'sevendays',   n:'7 Days to Die',       ar:'سفن دايز تو داي',     c:['#b45309','#1c1917'],e:'🪓',steam:[251570]},
-    {id:'raft',        n:'Raft',                ar:'رافت',                c:['#0ea5e9','#0f766e'],e:'🛶',steam:[648800]},
-    {id:'subnautica',  n:'Subnautica',          ar:'سابناوتيكا',          c:['#0891b2','#1e3a8a'],e:'🌊',steam:[264710]},
-    {id:'ets2',        n:'Euro Truck Simulator 2',ar:'يورو تراك سيميوليتر 2',c:['#2563eb','#1f2937'],e:'🚚',steam:[227300]},
-    {id:'unturned',    n:'Unturned',            ar:'أنتيرند',             c:['#16a34a','#92400e'],e:'🧍',steam:[304930]},
-    {id:'paladins',    n:'Paladins',            ar:'بالادينز',            c:['#f59e0b','#7c3aed'],e:'🛡️',steam:[444090]},
-    {id:'other',       n:'Other games',         ar:'ألعاب أخرى',          c:['#7c6cff','#22d3ee'],e:'🎮',loc:1}
+    {id:'talk',        n:'Talk',                ar:'التكلم',              c:['#ec4899','#7c3aed'],e:'🎙️',loc:1,feat:1},
+    {id:'chatting',    n:'Just Chatting',       ar:'دردشة',               c:['#14b8a6','#6366f1'],e:'💬',loc:1,feat:1},
+    {id:'other',       n:'Other Pro Games',     ar:'ألعاب أخرى احترافية', c:['#f59e0b','#7c2d12'],e:'🏆',loc:1,feat:1,pro:1},
+    {id:'cs2',         n:'Counter-Strike 2',    ar:'كاونتر سترايك 2',     c:['#f59e0b','#1f2937'],e:'💣',steam:[730],loc:1,r:1,k:'1.3M'},
+    {id:'dota2',       n:'Dota 2',              ar:'دوتا 2',              c:['#b91c1c','#111827'],e:'🗡️',steam:[570],r:2,k:'1.1M'},
+    {id:'pubg',        n:'PUBG',                ar:'ببجي',                c:['#f59e0b','#92400e'],e:'🪖',steam:[578080],loc:1,r:3,k:'840K'},
+    {id:'roblox',      n:'Roblox',              ar:'روبلوكس',             c:['#ef4444','#374151'],e:'🧱',loc:1,r:4},
+    {id:'fortnite',    n:'Fortnite',            ar:'فورتنايت',            c:['#7c3aed','#22d3ee'],e:'🪂',epic:'Fortnite',loc:1,r:5},
+    {id:'valorant',    n:'Valorant',            ar:'فالورانت',            c:['#ff4655','#7a1c2a'],e:'🎯',loc:1,r:6},
+    {id:'minecraft',   n:'Minecraft',           ar:'ماين كرافت',          c:['#22c55e','#78350f'],e:'⛏️',loc:1,r:7},
+    {id:'lol',         n:'League of Legends',   ar:'ليج أوف ليجندز',      c:['#0ea5e9','#1e3a8a'],e:'⚔️',loc:1,r:8},
+    {id:'apex',        n:'Apex Legends',        ar:'أبكس ليجندز',         c:['#ef4444','#7f1d1d'],e:'🦅',steam:[1172470],loc:1,r:9,k:'230K'},
+    {id:'cod',         n:'Call of Duty',        ar:'كول أوف ديوتي',       c:['#16a34a','#0f172a'],e:'🎖️',steam:[1962663,2933620],loc:1,r:10,k:'194K'},
+    {id:'deadlock',    n:'Deadlock',            ar:'ديدلوك',              c:['#6d28d9','#0f172a'],e:'🔒',steam:[1422450],r:11,k:'215K'},
+    {id:'gta',         n:'GTA V',               ar:'جي تي أي 5',          c:['#84cc16','#047857'],e:'🚓',steam:[271590],loc:1,r:12},
+    {id:'marvelrivals',n:'Marvel Rivals',       ar:'مارفل رايفلز',        c:['#dc2626','#1e40af'],e:'🦸',steam:[2767030],r:13},
+    {id:'arcraiders',  n:'ARC Raiders',         ar:'آرك ريدرز',           c:['#f97316','#1c1917'],e:'🤖',steam:[1808500],r:14},
+    {id:'bf6',         n:'Battlefield 6',       ar:'باتلفيلد 6',          c:['#0ea5e9','#0f172a'],e:'🚁',steam:[2807960],r:15},
+    {id:'poe2',        n:'Path of Exile 2',     ar:'باث أوف إكسايل 2',    c:['#a16207','#1c1917'],e:'🔮',steam:[2694490],r:16,k:'219K'},
+    {id:'rust',        n:'Rust',                ar:'راست',                c:['#b45309','#292524'],e:'🏚️',steam:[252490],r:17,k:'141K'},
+    {id:'destiny2',    n:'Destiny 2',           ar:'ديستني 2',            c:['#6366f1','#0f172a'],e:'🌌',steam:[1085660],r:18,k:'131K'},
+    {id:'dbd',         n:'Dead by Daylight',    ar:'ديد باي ديلايت',      c:['#991b1b','#0c0a09'],e:'🔪',steam:[381210],r:19,k:'126K'},
+    {id:'tf2',         n:'Team Fortress 2',     ar:'تيم فورترس 2',        c:['#ea580c','#1e3a8a'],e:'🔫',steam:[440],r:20,k:'116K'},
+    {id:'overwatch',   n:'Overwatch 2',         ar:'أوفرواتش 2',          c:['#f97316','#1d4ed8'],e:'🦸',steam:[2357570],loc:1,r:21,k:'102K'},
+    {id:'warthunder',  n:'War Thunder',         ar:'وور ثاندر',           c:['#65a30d','#1f2937'],e:'✈️',steam:[236390],r:22,k:'107K'},
+    {id:'r6',          n:'Rainbow Six Siege',   ar:'رينبو سيكس سيج',      c:['#3b82f6','#0f172a'],e:'🛡️',steam:[359550],loc:1,r:23},
+    {id:'fc',          n:'EA FC',               ar:'إي إيه إف سي',        c:['#10b981','#065f46'],e:'⚽',steam:[3405690,2669320,2195250],loc:1,r:24},
+    {id:'rocketleague',n:'Rocket League',       ar:'روكت ليق',            c:['#0a5bff','#ff8a1f'],e:'🚀',steam:[252950],epic:'Rocket League',loc:1,r:25},
+    {id:'marathon',    n:'Marathon',            ar:'ماراثون',             c:['#84cc16','#1c1917'],e:'🏃',steam:[3065800],r:26},
+    {id:'deltaforce',  n:'Delta Force',         ar:'دلتا فورس',           c:['#65a30d','#1c1917'],e:'🎖️',steam:[2507950],r:27},
+    {id:'warframe',    n:'Warframe',            ar:'وورفريم',             c:['#0891b2','#1e1b4b'],e:'🥷',steam:[230410],r:28,k:'81K'},
+    {id:'helldivers2', n:'Helldivers 2',        ar:'هيل ديفرز 2',         c:['#eab308','#1c1917'],e:'🪂',steam:[553850],r:29},
+    {id:'repo',        n:'R.E.P.O.',            ar:'ريبو',                c:['#ef4444','#1c1917'],e:'📦',steam:[3241660],r:30},
+    {id:'peak',        n:'PEAK',                ar:'بيك',                 c:['#38bdf8','#166534'],e:'🧗',steam:[3527290],r:31},
+    {id:'schedule1',   n:'Schedule I',          ar:'سكيدول 1',            c:['#16a34a','#1c1917'],e:'💊',steam:[3164500],r:32},
+    {id:'lethal',      n:'Lethal Company',      ar:'ليثال كومباني',       c:['#f97316','#1c1917'],e:'👾',steam:[1966720],r:33},
+    {id:'phasmo',      n:'Phasmophobia',        ar:'فاسموفوبيا',          c:['#4f46e5','#0f172a'],e:'👻',steam:[739630],r:34},
+    {id:'nightreign',  n:'Elden Ring Nightreign',ar:'إلدن رينج نايت رين', c:['#ca8a04','#1c1917'],e:'🌙',steam:[2622380],r:35},
+    {id:'mhwilds',     n:'Monster Hunter Wilds',ar:'مونستر هنتر وايلدز',  c:['#b45309','#14532d'],e:'🐉',steam:[2246340],r:36},
+    {id:'palworld',    n:'Palworld',            ar:'بال وورلد',           c:['#16a34a','#0369a1'],e:'🐾',steam:[1623730],r:37},
+    {id:'thefinals',   n:'THE FINALS',          ar:'ذا فاينلز',           c:['#f59e0b','#7f1d1d'],e:'🏆',steam:[2073850],r:38},
+    {id:'valheim',     n:'Valheim',             ar:'فالهايم',             c:['#0e7490','#1c1917'],e:'🛡️',steam:[892970],r:39,k:'70K'},
+    {id:'terraria',    n:'Terraria',            ar:'تيراريا',             c:['#16a34a','#1e3a8a'],e:'🌳',steam:[105600],r:40},
+    {id:'amongus',     n:'Among Us',            ar:'أمونج أس',            c:['#f43f5e','#4c1d95'],e:'🛸',steam:[945360],loc:1,r:41},
+    {id:'fallguys',    n:'Fall Guys',           ar:'فول جايز',            c:['#ec4899','#f59e0b'],e:'🫘',steam:[1097150],r:42},
+    {id:'seaofthieves',n:'Sea of Thieves',      ar:'سي أوف ثيفز',         c:['#0891b2','#92400e'],e:'🏴‍☠️',steam:[1172620],r:43},
+    {id:'hunt',        n:'Hunt: Showdown 1896', ar:'هنت شودَون',          c:['#b91c1c','#1c1917'],e:'🏹',steam:[594650],r:44},
+    {id:'deeprock',    n:'Deep Rock Galactic',  ar:'ديب روك جالاكتيك',    c:['#f59e0b','#1c1917'],e:'⛏️',steam:[548430],r:45},
+    {id:'oncehuman',   n:'Once Human',          ar:'وانس هيومن',          c:['#7c3aed','#1c1917'],e:'🧬',steam:[2139460],r:46},
+    {id:'splitfiction',n:'Split Fiction',       ar:'سبليت فيكشن',         c:['#ec4899','#0ea5e9'],e:'💞',steam:[2001120],r:47},
+    {id:'l4d2',        n:'Left 4 Dead 2',       ar:'ليفت فور ديد 2',      c:['#b91c1c','#1c1917'],e:'🧟',steam:[550],r:48},
+    {id:'rematch',     n:'REMATCH',             ar:'ريماتش',              c:['#22c55e','#0f172a'],e:'⚽',steam:[2138720],r:49},
+    {id:'contentwarn', n:'Content Warning',     ar:'كونتنت وورنينج',      c:['#e11d48','#1e1b4b'],e:'📹',steam:[2881650],r:50}
   ];
   const GAMES=ALL_GAMES.filter(g=>g.loc||g.steam||g.epic);   // never list a game that has no picture
   const DEAD=new Set();                                       // games whose picture could not be loaded this session: hidden
-  const gOf=id=>ALL_GAMES.find(g=>g.id===id)||ALL_GAMES[ALL_GAMES.length-1];
+  const gOf=id=>ALL_GAMES.find(g=>g.id===id)||ALL_GAMES[2];   // unknown id -> 'Other Pro Games'
   const gName=g=>lang==='ar'?g.ar:g.n;
   const gStyle=g=>'--c1:'+g.c[0]+';--c2:'+g.c[1];
 
@@ -450,7 +446,7 @@ const VOICE=(()=>{
     finally{ p.makingOffer=false; }
   }
   /* ---- screen share over the same connections: every member of the room receives my screen (and its sound, if I chose to share it) ---- */
-  function shareBitrate(){ const n=Math.max(1,peers.size); return Math.round(Math.max(2500000,Math.min(8000000,16000000/n))); }      // 1080p60: up to 8 Mbps per viewer, shared out when many watch
+  function shareBitrate(){ const n=Math.max(1,peers.size), q=(typeof SHARE!=='undefined'&&SHARE.quality)?SHARE.quality():{br:8000000}; return Math.round(Math.max(q.br*.35,Math.min(q.br,q.br*2/n))); }      // 1080p60: up to 8 Mbps per viewer, shared out when many watch
   function addShare(p){
     const ms=SHARE.stream(); if(!ms||!p||p.shareTrs.length) return;
     try{
@@ -466,7 +462,7 @@ const VOICE=(()=>{
       try{
         if(!x.sender||!x.sender.track||x.sender.track.kind!=='video') return;
         const prm=x.sender.getParameters(); if(!prm.encodings||!prm.encodings.length) prm.encodings=[{}];
-        prm.encodings[0].maxBitrate=shareBitrate(); prm.encodings[0].maxFramerate=60; prm.encodings[0].scaleResolutionDownBy=1; prm.encodings[0].priority='high'; prm.encodings[0].networkPriority='high';
+        prm.encodings[0].maxBitrate=shareBitrate(); prm.encodings[0].maxFramerate=((typeof SHARE!=='undefined'&&SHARE.quality)?SHARE.quality().fps:60); prm.encodings[0].scaleResolutionDownBy=1; prm.encodings[0].priority='high'; prm.encodings[0].networkPriority='high';
         prm.degradationPreference='maintain-framerate';
         x.sender.setParameters(prm).catch(()=>{});
       }catch(e){}
@@ -637,12 +633,26 @@ const VOICE=(()=>{
     const el=$('#vLobby'); if(!el) return;
     if(el.dataset.lang!==lang||!el.firstChild){
       el.dataset.lang=lang;
+      const ar=lang==='ar';
+      const peakTxt=g=>g.k?(ar?'ذروة ≈'+g.k+' لاعب':'Peak ≈'+g.k):'';
+      const feat=g=>'<button class="vg vg-feat vg-'+g.id+(g.pro?' vg-pro':'')+'" data-g="'+g.id+'" style="'+gStyle(g)+'">'
+        +'<div class="vg-cover">'+artImg(g,'hero')+'<span class="vg-emoji">'+g.e+'</span>'
+        +'<span class="vg-count"><i class="dot idle"></i><span></span></span>'
+        +(g.pro?'<span class="vg-tag">PRO</span>':'<span class="vg-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>')+'</div>'
+        +'<div class="vg-body"><h4>'+esc(gName(g))+'</h4><p></p><small class="vg-sub">'+esc(g.id==='talk'?(ar?'غرفة صوتية مفتوحة بدون لعبة':'An open voice room, no game needed')
+          :g.id==='chatting'?(ar?'سوالف ودردشة مع الشلة':'Hang out and chat with friends'):(ar?'بطولات وألعاب تنافسية وأي لعبة غير موجودة بالقائمة':'Tournaments, esports and any game not in the list'))+'</small></div>'
+        +'<span class="vg-go">'+ic('arrow')+'</span></button>';
+      const card=g=>'<button class="vg" data-g="'+g.id+'" style="'+gStyle(g)+'">'
+        +'<div class="vg-cover">'+artImg(g,'card')+'<span class="vg-emoji">'+g.e+'</span><span class="vg-wm">'+esc(gName(g))+'</span>'
+        +'<span class="vg-rank'+(g.r<=3?' top':'')+'">#'+g.r+'</span>'
+        +'<span class="vg-count"><i class="dot idle"></i><span></span></span></div>'
+        +'<div class="vg-body"><h4>'+esc(gName(g))+'</h4><p></p>'+(g.k?'<small class="vg-k">'+esc(peakTxt(g))+'</small>':'')+'</div></button>';
+      const ranked=GAMES.filter(g=>g.r&&!DEAD.has(g.id)).sort((x,y)=>x.r-y.r);
       el.innerHTML='<div class="sec-h"><i class="bar"></i><h3>'+esc(t('v_lobby_h'))+'</h3><span class="mt">'+esc(t('v_lobby_d'))+'</span></div>'
-        +'<div class="vtools"><label class="vsearch">'+ic('search')+'<input id="vLobbyFind" type="text" autocomplete="off" spellcheck="false" placeholder="'+esc(lang==='ar'?'ابحث عن لعبة…':'Search a game…')+'"></label></div><section class="vgrid">'
-        +GAMES.filter(g=>!DEAD.has(g.id)).map(g=>'<button class="vg" data-g="'+g.id+'" style="'+gStyle(g)+'">'
-          +'<div class="vg-cover">'+artImg(g,'card')+'<span class="vg-emoji">'+g.e+'</span><span class="vg-wm">'+esc(gName(g))+'</span>'
-          +'<span class="vg-count"><i class="dot idle"></i><span></span></span></div>'
-          +'<div class="vg-body"><h4>'+esc(gName(g))+'</h4><p></p></div></button>').join('')+'</section>';
+        +'<div class="vtools"><label class="vsearch">'+ic('search')+'<input id="vLobbyFind" type="text" autocomplete="off" spellcheck="false" placeholder="'+esc(ar?'ابحث عن لعبة…':'Search a game…')+'"></label></div>'
+        +'<section class="vfeat">'+GAMES.filter(g=>g.feat).map(feat).join('')+'</section>'
+        +'<div class="sec-h vtop-h"><i class="bar"></i><h3>'+esc(ar?'أفضل 50 لعبة في 2026':'Top 50 games of 2026')+'</h3><span class="mt">'+esc(ar?'مرتبة حسب إحصائيات اللاعبين على ستيم وأكبر الألعاب خارجها':'Ranked by 2026 Steam player stats plus the biggest games off Steam')+'</span></div>'
+        +'<section class="vgrid">'+ranked.map(card).join('')+'</section>';
     }
     artKick(el);
     GAMES.forEach(g=>{
@@ -650,7 +660,7 @@ const VOICE=(()=>{
       const s=(stats.g&&stats.g[g.id])||{p:0,r:0}, live=s.p>0;
       b.querySelector('.vg-count .dot').classList.toggle('idle',!live);
       b.querySelector('.vg-count span').textContent=live?t('v_g_players',{n:s.p}):t('v_g_quiet');
-      b.querySelector('.vg-body p').textContent=(g.id==='talk'?(lang==='ar'?'للتكلم فقط · ':'Talk only · '):(g.id==='chatting'?(lang==='ar'?'دردشة وسوالف · ':'Just chatting · '):''))+t('v_g_rooms',{n:s.r});
+      b.querySelector('.vg-body p').textContent=t('v_g_rooms',{n:s.r});
     });
     lobbyFind();
   }
@@ -658,6 +668,7 @@ const VOICE=(()=>{
     const el=$('#vLobby'), inp=el&&el.querySelector('#vLobbyFind'); if(!inp) return;
     const q=inp.value.trim().toLowerCase();
     el.querySelectorAll('.vg').forEach(b=>{ const g=gOf(b.dataset.g); b.classList.toggle('hidden',!!q&&!(g.n.toLowerCase().includes(q)||g.ar.includes(q))); });
+    const vf=el.querySelector('.vfeat'); if(vf) vf.classList.toggle('hidden',!vf.querySelector('.vg:not(.hidden)'));
   }
   window.addEventListener('online',()=>{ DEAD.clear(); const el=$('#vLobby'); if(el){ el.innerHTML=''; if(ui.mode==='lobby') renderLobby(); } });
   function openGame(id){
