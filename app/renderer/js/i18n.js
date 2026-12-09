@@ -1,7 +1,7 @@
 "use strict";
 const I18N={
 ar:{
- nav_home:'الرئيسية',home_eyebrow:'نسخة 1.9 — متجران في مكان واحد',
+ nav_home:'الرئيسية',home_eyebrow:'نسخة 2.0 — متجران في مكان واحد',
  home_h:'عالم الألعاب كله<br><span>في مكان واحد</span>',
  home_p:'تصفّح آلاف ألعاب Steam و Epic Games، تابع الألعاب المجانية لحظة بلحظة، وقارن الأسعار والتقييمات ومواصفات التشغيل — بدون ما تفتح أي متجر.',
  home_cta:'تصفّح الألعاب',home_cta2:'ألعاب Epic المجانية',home_stores:'متصل بمتجرين رسميين',home_see_all:'عرض الكل',
@@ -66,7 +66,7 @@ ar:{
  d_steam_s:'Steam — البحث',d_steam_d:'Steam — تفاصيل اللعبة',d_epic_free:'Epic — الألعاب المجانية',d_epic_gql:'Epic — البحث في المتجر',
   upd_desc:'نسختك الحالية وآخر إصدار متوفر وفحص التحديثات.',upd_check:'فحص التحديثات',upd_checking:'جارِ الفحص…',upd_retry:'إعادة المحاولة',upd_idle:'التحديثات',upd_uptodate:'أنت على آخر إصدار',upd_avail:'يتوفر إصدار جديد {v}',upd_avail_d:'أنت تستخدم {c}. اضغط «تحديث الآن» — يُحمَّل التحديث ويُعاد فتح البرنامج تلقائيًا.',upd_now:'تحديث الآن',upd_later:'لاحقًا',upd_close:'إغلاق',upd_dl_new:'تحميل النسخة الجديدة',upd_auto:'فحص التحديثات تلقائيًا',upd_auto_d:'يتحقق عند التشغيل وكل 30 دقيقة، ويُعلمك عند توفر إصدار جديد.',upd_auto_line:'يفحص AxForge إصدارات GitHub تلقائيًا عند التشغيل وكل 30 دقيقة.',upd_noauto:'التحديث التلقائي يعمل فقط للنسخة المثبّتة بملف AxForge-Setup.exe.',upd_cur_ver:'إصدارك الحالي',upd_latest:'آخر إصدار متوفر',upd_checked:'آخر فحص',upd_next:'الفحص التلقائي القادم',upd_source:'مصدر الفحص',upd_details:'تفاصيل الفحص',upd_in:'بعد',upd_min:'دقيقة',upd_soon:'الآن',upd_date_unk:'تاريخ غير معروف',upd_new_notes:'ما الجديد',upd_m_title:'يوجد تحديث جديد',upd_m_sub:'حدّث AxForge للحصول على أحدث الميزات والإصلاحات.',upd_m_note:'سيُحمَّل التحديث، ثم يُغلق البرنامج ويُعاد فتحه تلقائيًا.',upd_m_manual:'نسختك غير مثبّتة بملف AxForge-Setup.exe، لذلك التحديث التلقائي غير متاح. حمّل الملف الجديد وثبّته.',upd_live:'⚠ أنت داخل غرفة صوتية الآن — التحديث سيقطع الاتصال. يُفضّل مغادرة الغرفة أولًا.',upd_p_title:'جارِ تحديث AxForge',upd_p_dl:'جارِ تحميل التحديث…',upd_p_ready:'اكتمل التحميل — جارِ إعادة تشغيل البرنامج…',upd_p_note:'لا تُغلق الجهاز. سيُعاد فتح البرنامج تلقائيًا.',upd_f_title:'تعذّر إكمال التحديث',upd_f_sub:'تحقق من الإنترنت ثم أعد المحاولة. برنامجك الحالي ما زال يعمل كما هو.',upd_err:'تعذّر فحص التحديثات',upd_e_offline:'لا يوجد اتصال بالإنترنت أو أن GitHub غير متاح حاليًا. تأكد من الاتصال ثم أعد المحاولة.',upd_e_timeout:'انتهت مهلة الاتصال. الشبكة بطيئة، أعد المحاولة بعد قليل.',upd_e_notfound:'ملف app/package.json غير موجود على GitHub (فرع main). تأكد أنك رفعت «محتوى» مجلد GitHub_Upload وليس المجلد نفسه، وأنك ضغطت Commit changes.',upd_e_http:'ردّ الخادم برمز خطأ غير متوقع. أعد المحاولة لاحقًا.',upd_e_badjson:'ملف الإصدار على الخادم غير صالح.',upd_e_launcher:'تعذّر تشغيل المحدِّث (AxForge.exe). تأكد أن البرنامج مثبّت بملف AxForge-Setup.exe.',set_updates:'التحديثات',sn_updates_d:'رقم الإصدار وتاريخه وميزاته',set_about:'حول التطبيق',about_text:'AxForge يجمع ألعاب Steam و Epic Games في مكان واحد. الأسعار بالدولار (متجر US). البيانات من واجهات المتجرين العامة وقد تتغير.',
  sp_init:'تهيئة المحرّك…',sp_steam:'الاتصال بمتجر Steam…',sp_epic:'الاتصال بمتجر Epic Games…',sp_prep:'تجهيز قائمة الألعاب…',sp_ready:'جاهز! 🎮',
- nav_voice:'الصوت',nav_guide:'تعليم اللعبة',
+ nav_voice:'الصوت',
  v_title:'الغرف الصوتية',
  v_sub:'اختر لعبتك وادخل غرفة صوتية مع لاعبين، أو أنشئ غرفتك الخاصة.',
  v_settings:'إعدادات الصوت',
@@ -220,7 +220,7 @@ ar:{
  footer:'AxForge — البيانات من متجري Steam و Epic Games. الأسعار بالدولار وقد تختلف حسب منطقتك. الأسماء والعلامات ملك لأصحابها.'
 },
 en:{
- nav_home:'Home',home_eyebrow:'Version 1.9 — two stores, one place',
+ nav_home:'Home',home_eyebrow:'Version 2.0 — two stores, one place',
  home_h:'The whole gaming world<br><span>in one place</span>',
  home_p:'Browse thousands of Steam and Epic Games titles, track free games in real time, and compare prices, ratings and system requirements — without opening a single store.',
  home_cta:'Browse games',home_cta2:'Epic free games',home_stores:'Connected to two official stores',home_see_all:'See all',
@@ -285,7 +285,7 @@ en:{
  d_steam_s:'Steam — search',d_steam_d:'Steam — game details',d_epic_free:'Epic — free games',d_epic_gql:'Epic — store search',
   upd_desc:'Your version, the latest release and the update check.',upd_check:'Check for updates',upd_checking:'Checking…',upd_retry:'Try again',upd_idle:'Updates',upd_uptodate:'You are up to date',upd_avail:'New version {v} available',upd_avail_d:'You are on {c}. Press “Update now” — the update downloads and the app re-opens automatically.',upd_now:'Update now',upd_later:'Later',upd_close:'Close',upd_dl_new:'Download the new version',upd_auto:'Check for updates automatically',upd_auto_d:'Checks on launch and every 30 minutes, and tells you when a new version is out.',upd_auto_line:'AxForge checks GitHub automatically on start and every 30 minutes.',upd_noauto:'Automatic update only works for the copy installed with AxForge-Setup.exe.',upd_cur_ver:'Your current version',upd_latest:'Latest available version',upd_checked:'Last checked',upd_next:'Next automatic check',upd_source:'Checked via',upd_details:'Check details',upd_in:'in',upd_min:'min',upd_soon:'now',upd_date_unk:'Date unknown',upd_new_notes:'What\'s new',upd_m_title:'A new update is available',upd_m_sub:'Update AxForge to get the latest features and fixes.',upd_m_note:'The update is downloaded, then the app closes and re-opens automatically.',upd_m_manual:'This copy was not installed with AxForge-Setup.exe, so automatic update is not available. Download the new file and install it.',upd_live:'⚠ You are in a voice room right now — updating will disconnect you. Leave the room first.',upd_p_title:'Updating AxForge',upd_p_dl:'Downloading the update…',upd_p_ready:'Download complete — restarting the app…',upd_p_note:'Please wait. The app re-opens automatically.',upd_f_title:'The update could not be completed',upd_f_sub:'Check your internet and try again. Your current app is still working as before.',upd_err:'Couldn\'t check for updates',upd_e_offline:'No internet connection, or GitHub is currently unreachable. Check your connection and try again.',upd_e_timeout:'The connection timed out. Your network is slow, try again in a moment.',upd_e_notfound:'app/package.json was not found on GitHub (main branch). Make sure you uploaded the CONTENTS of GitHub_Upload (not the folder itself) and pressed Commit changes.',upd_e_http:'The server answered with an unexpected error. Try again later.',upd_e_badjson:'The release file on the server is invalid.',upd_e_launcher:'Could not start the updater (AxForge.exe). Make sure the app was installed with AxForge-Setup.exe.',set_updates:'Updates',sn_updates_d:'Version number, date and features',set_about:'About',about_text:'AxForge brings Steam and Epic Games together. Prices are in USD (US store). Data comes from the stores\' public endpoints and may change.',
  sp_init:'Starting engine…',sp_steam:'Connecting to Steam…',sp_epic:'Connecting to Epic Games…',sp_prep:'Preparing games…',sp_ready:'Ready! 🎮',
- nav_voice:'Voice',nav_guide:'Game Guide',
+ nav_voice:'Voice',
  v_title:'Voice Rooms',
  v_sub:'Pick your game, join a voice room with players, or create your own.',
  v_settings:'Voice settings',
@@ -441,7 +441,6 @@ en:{
 
 const SVG=(p)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 const ICONS={
- guide:SVG('<path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5M22 10v6"/>'),
  home:SVG('<path d="M3 11 12 3l9 8M5 9.5V20h5v-6h4v6h5V9.5"/>'),
  arrow:SVG('<path d="M5 12h14M13 6l6 6-6 6"/>'),
  game:SVG('<path d="M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7a4 4 0 0 0-3.98 3.6C2.6 9.4 2 14.5 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.4-1.4A2 2 0 0 1 9.8 16h4.4a2 2 0 0 1 1.4.6L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.5-.6-6.6-.7-7.3A4 4 0 0 0 17.3 5z"/>'),

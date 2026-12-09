@@ -26,13 +26,6 @@ contextBridge.exposeInMainWorld('gv', {
     sources: () => ipcRenderer.invoke('share:sources'),
     pick: (id) => ipcRenderer.invoke('share:pick', id)
   },
-  guide: {
-    status: () => ipcRenderer.invoke('guide:status'),
-    set: (id, on) => ipcRenderer.invoke('guide:set', id, !!on),
-    step: (id, n) => ipcRenderer.invoke('guide:step', id, n),
-    test: (id) => ipcRenderer.invoke('guide:test', id),
-    onStatus: (cb) => ipcRenderer.on('guide:status', (_e, s) => cb(s))
-  },
   notifyTest: () => ipcRenderer.invoke('notify:test'),
   info: () => ipcRenderer.invoke('app:info'),
   langChanged: () => ipcRenderer.send('app:lang-changed'),
