@@ -69,7 +69,8 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload', 'preload.js'),
       contextIsolation: true, sandbox: true, nodeIntegration: false,
-      spellcheck: false, devTools: DEV
+      spellcheck: false, devTools: DEV,
+      backgroundThrottling: false                 // keep the voice noise-gate running while the window is minimised (you are in a game)
     }
   };
   if (process.platform === 'darwin') opts.titleBarStyle = 'hiddenInset';

@@ -5,23 +5,23 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "1.3",
+  "version": "1.4",
   "releaseDate": "2026-12-09",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 1.2",
-      "الصوتية: صارت تعمل مجانًا للأبد ولكل الناس بدون أي خادم ولا إعداد — لما يتكلم طرف يسمعه الطرف الثاني مباشرة. الغرف والقوائم والعدّادات تظهر للجميع تلقائيًا، والصوت يمرّ مباشرة بين اللاعبين (مشفّر)",
-      "الصوتية: الاتصال يستخدم عدة وسطاء عامّين مجانيين بنفس الوقت، فلو توقف واحد يكمل الباقي. والغرف الخاصة بكود صارت إشاراتها مشفّرة",
-      "السيتب: تحميل المحرك (Electron) أسرع بكثير — يُحمَّل على أجزاء من عدة خوادم في نفس الوقت، يكمل من حيث توقف بعد أي انقطاع، ويتحقق من سلامة الملف قبل التثبيت",
-      "السيتب: زر «إلغاء وتغيير المجلد» أثناء التحميل وزر «تغيير المجلد» عند الخطأ، وعرض مسار التثبيت وحجم التحميل والسرعة، وإصلاح تكرار مجلد AxForge داخل AxForge عند إعادة المحاولة"
+      "الإصدار 1.3",
+      "قائمة جديدة في الإعدادات: «الصوت والمايك» — اختيار المايك والسماعات، وشريط مباشر لمستوى صوتك، وزر تجربة السماعات",
+      "صوتي: التحكم بمستوى صوتك (0–300%)، وخيار «التقاط صوتي فقط» الذي يقطع الضوضاء والأصوات الخلفية، وإلغاء الصدى (تكرار الصوت) والضوضاء، وبوابة ضوضاء تلقائية أو يدوية مع زر «تعلّم صوتي»، وموازن صوت يخفف الصراخ ويمنع التشويش، وخيار سماع نفسك",
+      "الآخرون: مستوى صوت الجميع (حتى 200%) ومستوى كل شخص لوحده (حتى 200%) يُحفظ باسمه، وملفات جاهزة: متوازن · صوتي فقط · مفتوح",
+      "الصوتية: صار الصوت يعمل حتى والتطبيق مصغّر أثناء اللعب، وإعدادات المايك القديمة تنتقل تلقائيًا إلى القائمة الجديدة"
     ],
     "en": [
-      "Version 1.2",
-      "Voice: now works for everyone, free forever, with no server and no setup - when one person talks the other hears them directly. Rooms, lists and counters appear for everybody automatically, and the audio goes straight between players (encrypted)",
-      "Voice: connects through several free public brokers at once, so if one stops the others carry on. Signaling in private (code) rooms is now encrypted",
-      "Setup: much faster engine (Electron) download - fetched in pieces from several servers at once, resumes where it stopped after any drop, and the file is verified before installing",
-      "Setup: \"Cancel and change folder\" button while downloading and \"Change folder\" after an error, install path / size / speed shown, and fixed the AxForge folder being nested inside AxForge on Retry"
+      "Version 1.3",
+      "New Settings menu: \"Audio & mic\" - pick the microphone and speakers, live mic level meter and a speaker test button",
+      "My voice: voice volume (0-300%), a \"Capture only my voice\" mode that cuts noise and background sounds, echo (repeat) and noise removal, an automatic or manual noise gate with a \"Learn my voice\" button, a voice leveler that tames shouting and prevents distortion, and hear-yourself monitoring",
+      "Others: volume for everybody (up to 200%) and for each person separately (up to 200%, remembered by name), plus ready-made profiles: Balanced, Only my voice, Open",
+      "Voice: the noise gate keeps working while the app is minimised during a game, and your old mic settings move to the new menu automatically"
     ]
   }
 }

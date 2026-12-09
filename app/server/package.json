@@ -1,6 +1,6 @@
 {
   "name": "axforge-voice-server",
-  "version": "1.2",
+  "version": "1.3",
   "description": "AxForge voice rooms - signaling / presence / matchmaking server (ws is bundled in vendor/ws - no npm install needed)",
   "main": "server.js",
   "private": true,

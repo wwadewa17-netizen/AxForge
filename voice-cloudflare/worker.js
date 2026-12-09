@@ -1,13 +1,13 @@
 'use strict';
 /*
- * AxForge Voice Server 1.2 - Cloudflare Workers edition (same protocol as app/server/server.js)
+ * AxForge Voice Server 1.3 - Cloudflare Workers edition (same protocol as app/server/server.js)
  * One Durable Object ("the lobby") holds every room, so all players see the same list.
  * Audio never touches this server: it only relays WebRTC signaling (players talk peer-to-peer).
  * Free plan friendly: no sleeping, no credit card. If a daily free limit is ever hit it just pauses until 00:00 UTC.
  *
  * optional variables (wrangler.toml [vars] or dashboard): TURN_URL / TURN_USER / TURN_PASS · NO_PUBLIC_TURN=1 · ICE_JSON · MAX_PER_IP
  */
-const VERSION = '1.2';
+const VERSION = '1.3';
 const MAX_ROOM = 10;
 const DEF_ROOM = 5;
 const MAX_ROOMS = 2000;

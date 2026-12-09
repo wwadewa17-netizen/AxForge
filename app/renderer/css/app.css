@@ -852,3 +852,30 @@ input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;b
 .vchks{display:flex;flex-wrap:wrap;gap:8px 18px}
 .vchk{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--txt);cursor:pointer}.vchk input{width:17px;height:17px;accent-color:var(--acc)}
 .vsrv{margin-inline-start:6px;padding:1px 9px;border-radius:99px;background:var(--accg);color:#fff;font-size:11px}
+
+
+/* ================= Settings > Audio (1.3) ================= */
+.rng{display:flex;align-items:center;gap:12px;flex:none}
+.rng output{min-width:54px;text-align:end;font-weight:800;font-size:13.5px;font-variant-numeric:tabular-nums;direction:ltr;color:var(--txt)}
+.asel{max-width:280px;min-width:190px}
+.asel-wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.srow.col{flex-direction:column;align-items:stretch;gap:10px}
+.ameter{display:flex;align-items:center;gap:14px}
+.am-bar{position:relative;flex:1;height:14px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);overflow:hidden}
+.am-bar i{position:absolute;inset-block:0;inset-inline-start:0;width:0;border-radius:99px;transition:width .06s linear}
+.am-in{background:linear-gradient(90deg,var(--ok),#f5c451 75%,#ef4444)}
+.am-in.mute{filter:grayscale(1) opacity(.55)}
+.am-out{background:rgba(255,255,255,.14)}
+.am-thr{position:absolute;inset-block:0;width:2px;background:var(--txt);opacity:.85;transform:translateX(-1px)}
+[dir=rtl] .am-thr{transform:translateX(1px)}
+.am-thr.hidden{display:none}
+.am-st{min-width:150px;font-size:12.5px;font-weight:800;text-align:end}
+.am-st[data-s=ok]{color:var(--ok)}.am-st[data-s=off]{color:var(--mut)}
+.agate{margin-top:4px}.agate.dim .srow:not(:first-child){opacity:.45;pointer-events:none}
+.a-hint{color:var(--mut);font-size:13px;margin:10px 0 0}
+.a-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.a-sub b{font-size:14.5px}
+.a-cal-msg{display:block;margin-top:4px;color:var(--acc2)!important;font-weight:700}
+.sw:disabled{opacity:.5;cursor:not-allowed}
+.vt-vol .vt-pct{font-size:11px;min-width:34px;text-align:end;direction:ltr;color:var(--mut);font-weight:800}
+@media(max-width:760px){.asel{max-width:100%;min-width:0;width:100%}.srow:has(.asel){flex-direction:column;align-items:stretch}.ameter{flex-direction:column;align-items:stretch}.am-st{text-align:start}}

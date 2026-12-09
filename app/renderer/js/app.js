@@ -642,6 +642,7 @@ function showView(v){
   if(v==='settings'){ showSec(curSec); syncSetNav(); }
   if(v==='home') renderHome();
   try{ VOICE.onView(v); }catch(e){ console.warn(e); }
+  try{ AXUI.onView(v); }catch(e){ console.warn(e); }
   if(v==='games'){
     if(free){ renderEpicHub(); if(!epicFree.ts||Date.now()-epicFree.ts>10*60*1000) refreshEpic(false); }
     else { renderGNotice(); if(!state.items.length&&!state.loading) doSearch(true); }
@@ -667,7 +668,7 @@ function preset(p,genre){
 
 
 /* ================= settings side navigation ================= */
-const SN_SECS=['look','sound','app','updates','about'];
+const SN_SECS=['look','sound','audio','app','updates','about'];
 let curSec=SN_SECS[0];
 function syncSetNav(){
   const set=(id,html,cls)=>{ const e=document.getElementById(id); if(!e) return; e.innerHTML=html; e.className='sn-st'+(cls?' '+cls:''); };
@@ -689,6 +690,7 @@ function markSec(id){ $$('#setNav .sn-item').forEach(b=>b.classList.toggle('on',
 function showSec(id){
   if(!SN_SECS.includes(id)) id=SN_SECS[0];
   curSec=id;
+  try{ AXUI.onSec(id); }catch(e){ console.warn(e); }
   $$('.set-body .sset').forEach(s=>s.classList.toggle('hidden',s.dataset.grp!==id));
   markSec(id);
 }
@@ -842,11 +844,12 @@ function setLang(v){
   applyLang(); buildGenres(); syncFilterUI();
   renderFree(); renderEpicHub(); render(); renderHome(); renderGNotice();
   try{ VOICE.rerender(); }catch(e){ console.warn(e); }
+  try{ AXUI.sync(); }catch(e){}
   if(state.cur){ const it=state.cur; openPanel(it); }
   if($('#diagOut').children.length) $('#diagOut').innerHTML='';
   try{ paintUpdater(); }catch(e){}
 }
-function syncSettingsUI(){ try{ syncSetNav(); }catch(e){}
+function syncSettingsUI(){ try{ syncSetNav(); }catch(e){} try{ AXUI.sync(); }catch(e){}
   const sw=(id,on)=>{ const e=$(id); e.classList.toggle('on',!!on); e.setAttribute('aria-checked',on?'true':'false'); };
   sw('#swSound',SET.sound.enabled); sw('#swHover',SET.sound.hover); sw('#swNotify',SET.notifyFree); sw('#swTray',SET.closeToTray); sw('#swUpd',SET.autoUpdate!==false);
   const v=Math.round(SET.sound.volume*100); const r=$('#vol'); r.value=v; r.style.setProperty('--v',v+'%');
@@ -984,7 +987,7 @@ async function boot(){
   lang=I18N[SET.lang]?SET.lang:'ar'; theme=(SET.theme==='light'||SET.theme==='xmas')?SET.theme:'dark';
   SFX.configure(SET.sound); SFX.bind(document);
   const set=(p,x)=>{ $('#bar').style.width=p+'%'; $('#stat').textContent=t(x); };
-  paintIcons(); applyTheme(); applyLang(); buildGenres(); bind(); try{ VOICE.init(); }catch(e){ console.warn(e); } syncSettingsUI();
+  paintIcons(); applyTheme(); applyLang(); buildGenres(); bind(); try{ AXA.init({get:()=>SET,save:saveSet}); }catch(e){ console.warn(e); } try{ VOICE.init(); }catch(e){ console.warn(e); } try{ AXUI.init(); }catch(e){ console.warn(e); } syncSettingsUI();
   try{ const i=await gv.info(); $('#aboutVer').textContent='AxForge v'+i.version+' · Electron '+i.electron+' · Chromium '+i.chrome; $('#railVer').textContent='v'+i.version; syncSetNav(); }catch(e){}
   initUpdater();
   set(10,'sp_init'); await sleep(350);

@@ -1,6 +1,6 @@
 'use strict';
 /*
- * AxForge Voice Server 1.2
+ * AxForge Voice Server 1.3
  * - one lobby for every game (fortnite, rocketleague, ...): each game has its own list of voice rooms
  * - rooms are PUBLIC (anyone can enter) or PRIVATE (the creator sets a code, only people who know it can enter)
  * - room size chosen by the creator (2..MAX_ROOM), owner can kick, mic / deafen state is shared with the room
@@ -13,7 +13,7 @@ const http = require('http');
 const crypto = require('crypto');
 const { WebSocketServer } = require('./vendor/ws');
 
-const VERSION = '1.2';
+const VERSION = '1.3';
 const PORT = +process.env.PORT || 8787;
 const MAX_PER_IP = +process.env.MAX_PER_IP || 12;
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';

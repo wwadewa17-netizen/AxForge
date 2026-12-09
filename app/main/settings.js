@@ -10,6 +10,7 @@ const DEFAULTS = {
   lang: 'ar',
   sound: { enabled: true, volume: 0.6, hover: true },
   voice: { server: '', name: '', micId: '', outId: '', noise: true, echo: true, agc: true },
+  audio: { migrated: false, micId: '', outId: '', echo: true, noise: true, agc: true, voiceOnly: false, gate: true, gateAuto: true, gateThr: -50, leveler: true, micGain: 100, monitor: false, outVol: 100, peerVol: {}, profile: 'balanced' },
   notifyFree: true,
   autoUpdate: true,
   closeToTray: false,

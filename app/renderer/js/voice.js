@@ -105,12 +105,13 @@ const VOICE=(()=>{
   let stats={g:{},players:0,online:0};
   let rooms=[], room=null, busy=null;
   const peers=new Map();                              // id -> peer
-  const local={stream:null,muted:false,deafened:false,wasMuted:false,noMic:false,warned:false};
+  const local={stream:null,chain:null,muted:false,deafened:false,wasMuted:false,noMic:false,warned:false};
   const ui={mode:'lobby',game:null,filter:'',t0:0,drag:false,dirty:false};
   let actx=null, speakT=null, clockT=null, statT=null, modalCleanup=null;
   const levels=new Map();                             // 'me' | peerId -> analyser info
 
-  const cfg=()=>Object.assign({server:'',name:'',micId:'',outId:'',noise:true,echo:true,agc:true},SET.voice||{});
+  const cfg=()=>Object.assign({server:'',name:''},SET.voice||{});
+  const sendTrack=()=>{ const tr=local.chain&&local.chain.track; return tr||(local.stream&&local.stream.getAudioTracks()[0])||null; };   // processed mic (gate / filters / volume) when available
   function setCfg(patch){ SET.voice=Object.assign(cfg(),patch); saveSet({voice:patch}); }
   function myName(){
     let n=(cfg().name||'').trim();
@@ -259,8 +260,8 @@ const VOICE=(()=>{
       mark(p.id,lv>0.02&&!(p.state&&p.state.muted),now);
     });
   }
-  function applySink(el){ const id=cfg().outId; if(el&&el.setSinkId&&id){ el.setSinkId(id).catch(()=>{}); } }
-  const unlockAudio=()=>{ getCtx(); peers.forEach(p=>{ if(p.audio&&p.audio.paused&&p.audio.srcObject) p.audio.play().catch(()=>{}); }); };
+  function applySink(el){ const id=AXA.cfg().outId; if(el&&el.setSinkId&&id){ el.setSinkId(id).catch(()=>{}); } }
+  const unlockAudio=()=>{ getCtx(); try{ AXA.getCtx(); }catch(e){} peers.forEach(p=>{ if(p.audio&&p.audio.paused&&p.audio.srcObject) p.audio.play().catch(()=>{}); }); };
 
   /* Opus tuned for speech: 48 kHz mono, in-band FEC (survives packet loss), continuous transmission, 64 kbps ceiling */
   const OPUS={minptime:10,useinbandfec:1,usedtx:0,stereo:0,'sprop-stereo':0,maxaveragebitrate:64000,maxplaybackrate:48000,cbr:0};
@@ -284,24 +285,25 @@ const VOICE=(()=>{
   async function ensureMic(force){
     const cur=local.stream&&local.stream.getAudioTracks()[0];
     if(cur&&cur.readyState==='live'&&!force) return true;
-    const c=cfg();
-    const base={echoCancellation:c.echo,noiseSuppression:c.noise,autoGainControl:c.agc,channelCount:1,sampleRate:48000};
+    const base=AXA.constraints();
     let s=null;
-    try{ s=await navigator.mediaDevices.getUserMedia({audio:Object.assign({},base,c.micId?{deviceId:{exact:c.micId}}:{})}); }
-    catch(e){ if(c.micId){ try{ s=await navigator.mediaDevices.getUserMedia({audio:base}); }catch(e2){ s=null; } } }
+    try{ s=await navigator.mediaDevices.getUserMedia({audio:base}); }
+    catch(e){ if(base.deviceId){ try{ const b=Object.assign({},base); delete b.deviceId; s=await navigator.mediaDevices.getUserMedia({audio:b}); }catch(e2){ s=null; } } }
     if(!s){ local.noMic=true; if(!local.warned){ local.warned=true; toast(t('v_mic_denied'),'bad'); } return false; }
     if(local.stream) local.stream.getTracks().forEach(x=>{ x.onended=null; x.stop(); });
     local.stream=s; local.noMic=false; local.warned=false;
-    const tr=s.getAudioTracks()[0]; tr.enabled=!local.muted;
-    tr.onended=()=>{ if(local.stream!==s) return; local.noMic=true; if(room){ send({t:'state',state:{muted:local.muted,deafened:local.deafened,noMic:true}}); renderCall(); ensureMic(true).then(ok=>{ if(ok&&room){ send({t:'state',state:{muted:local.muted,deafened:local.deafened,noMic:false}}); renderCall(); } }); } };
-    addLevel('me',s);
+    const raw=s.getAudioTracks()[0];
+    local.chain=AXA.processMic(s);                    // filters + noise gate + my volume (audio.js); falls back to the raw mic if WebAudio is missing
+    const tr=sendTrack(); tr.enabled=!local.muted;
+    raw.onended=()=>{ if(local.stream!==s) return; local.noMic=true; if(room){ send({t:'state',state:{muted:local.muted,deafened:local.deafened,noMic:true}}); renderCall(); ensureMic(true).then(ok=>{ if(ok&&room){ send({t:'state',state:{muted:local.muted,deafened:local.deafened,noMic:false}}); renderCall(); } }); } };
+    addLevel('me',local.chain?local.chain.stream:s);
     peers.forEach(p=>{ try{ p.sender&&p.sender.replaceTrack(tr); }catch(e){} });
     return true;
   }
-  function releaseMic(){ if(local.stream){ local.stream.getTracks().forEach(x=>{ x.onended=null; x.stop(); }); local.stream=null; } removeLevel('me'); }
+  function releaseMic(){ if(local.stream){ local.stream.getTracks().forEach(x=>{ x.onended=null; x.stop(); }); local.stream=null; } try{ AXA.releaseCall(); }catch(e){} local.chain=null; removeLevel('me'); }
   function applyMute(){
-    const tr=local.stream&&local.stream.getAudioTracks()[0]; if(tr) tr.enabled=!local.muted;
-    peers.forEach(p=>{ if(p.audio) p.audio.muted=local.deafened; });
+    const tr=sendTrack(); if(tr) tr.enabled=!local.muted;
+    AXA.setDeaf(local.deafened); peers.forEach(p=>{ if(p.audio) p.audio.muted=local.deafened; });
     send({t:'state',state:{muted:local.muted,deafened:local.deafened,noMic:local.noMic}});
     renderCall(); renderBar();
   }
@@ -319,10 +321,10 @@ const VOICE=(()=>{
   /* ================= peers (WebRTC mesh, "perfect negotiation": both sides may renegotiate without clashing) ================= */
   function makePeer(info,initiator){
     const old=peers.get(info.id); if(old) closePeer(old);
-    const p={id:info.id,name:info.name||'?',state:info.state||{},initiator,polite:!initiator,conn:'wait',vol:1,pending:[],audio:null,sender:null,receiver:null,
+    const p={id:info.id,name:info.name||'?',state:info.state||{},initiator,polite:!initiator,conn:'wait',vol:AXA.peerPct(info.name||'?')/100,pending:[],audio:null,sender:null,receiver:null,
              makingOffer:false,ignoreOffer:false,tries:0,dt:null,ping:null,loss:0,q:0,relay:false,lastLost:0,lastRcv:0};
     const pc=p.pc=new RTCPeerConnection({iceServers:ICE,bundlePolicy:'max-bundle',iceCandidatePoolSize:2});
-    const track=local.stream&&local.stream.getAudioTracks()[0];
+    const track=sendTrack();
     if(initiator){                                    // the answering side gets its transceiver from the incoming offer (see onSignal)
       const tr=track?pc.addTransceiver(track,{direction:'sendrecv'}):pc.addTransceiver('audio',{direction:'sendrecv'});
       p.sender=tr.sender;
@@ -332,10 +334,15 @@ const VOICE=(()=>{
     pc.ontrack=e=>{
       const stream=(e.streams&&e.streams[0])||new MediaStream([e.track]);
       p.receiver=e.receiver;
-      if(!p.audio){
-        const a=document.createElement('audio'); a.autoplay=true; a.srcObject=stream; a.volume=p.vol; a.muted=local.deafened;
-        applySink(a); $('#vAudio').appendChild(a); p.audio=a;
-        a.play().catch(()=>{});
+      if(!p.audio&&!p.web){
+        p.vol=AXA.peerPct(p.name)/100;
+        if(AXA.attachPeer(p.id,stream,p.name)){ p.web=true; AXA.setDeaf(local.deafened); }     // WebAudio path: volume 0-200 %, master volume, limiter
+        else {                                        // fallback: plain <audio>
+          const a=document.createElement('audio'); a.autoplay=true; a.srcObject=stream; a.volume=Math.min(1,p.vol); a.muted=local.deafened;
+          applySink(a); $('#vAudio').appendChild(a); p.audio=a;
+          a.play().catch(()=>{});
+        }
+        if(ui.mode==='call') renderCall();
       }
     };
     pc.oniceconnectionstatechange=()=>{
@@ -384,7 +391,7 @@ const VOICE=(()=>{
         if(d.type==='offer'){
           if(!p.sender){                                // answerer: use the transceiver created by the offer, make it send our mic too
             const tr=pc.getTransceivers().find(x=>x.receiver&&x.receiver.track&&x.receiver.track.kind==='audio');
-            if(tr){ tr.direction='sendrecv'; p.sender=tr.sender; const track=local.stream&&local.stream.getAudioTracks()[0]; if(track) await tr.sender.replaceTrack(track).catch(()=>{}); }
+            if(tr){ tr.direction='sendrecv'; p.sender=tr.sender; const track=sendTrack(); if(track) await tr.sender.replaceTrack(track).catch(()=>{}); }
           }
           const ans=await pc.createAnswer();
           await pc.setLocalDescription({type:'answer',sdp:tuneSdp(ans.sdp)});
@@ -399,6 +406,7 @@ const VOICE=(()=>{
     clearTimeout(p.dt);
     try{ p.pc.onconnectionstatechange=p.pc.oniceconnectionstatechange=p.pc.onnegotiationneeded=null; p.pc.close(); }catch(e){}
     if(p.audio){ try{ p.audio.pause(); p.audio.srcObject=null; p.audio.remove(); }catch(e){} p.audio=null; }
+    if(p.web){ AXA.detachPeer(p.id); p.web=false; }
     spk.delete(p.id);
   }
   function dropPeer(id){ const p=peers.get(id); if(p){ closePeer(p); peers.delete(id); } }
@@ -607,7 +615,7 @@ const VOICE=(()=>{
         +'<div class="vt-av" style="--h:'+hueOf(m.name)+'"><span>'+esc(initials(m.name))+'</span><i class="vt-ring"></i></div>'
         +'<div class="vt-name">'+(m.owner?'<span class="crown" title="'+esc(t('v_owner'))+'">'+ic('crown')+'</span>':'')+esc(m.name)+(m.me?' <small>('+esc(t('v_you'))+')</small>':'')+'</div>'
         +'<div class="vt-st">'+st+'</div>'
-        +(m.me?'':'<label class="vt-vol" title="'+esc(t('v_vol'))+'">'+ic('speaker')+'<input type="range" min="0" max="100" value="'+Math.round(m.vol*100)+'" data-vol="'+esc(m.id)+'"></label>')
+        +(m.me?'':'<label class="vt-vol" title="'+esc(t('v_vol'))+'">'+ic('speaker')+'<input type="range" min="0" max="200" value="'+Math.round(m.vol*100)+'" data-vol="'+esc(m.id)+'"><b class="vt-pct">'+Math.round(m.vol*100)+'%</b></label>')
         +'</div>';
     }).join('');
     ctl.innerHTML='<button class="vcb'+(local.muted?' off':'')+'" data-act="mute">'+ic(local.muted?'micoff':'mic')+'<span>'+esc(local.muted?t('v_unmute'):t('v_mute'))+'</span></button>'
@@ -685,57 +693,27 @@ const VOICE=(()=>{
     if(!send(Object.assign({t:'create'},o))) busy=null;
   }
 
-  /* ---- settings ---- */
+  /* ---- settings (name + server; microphone / speakers / filters live in Settings > Audio) ---- */
   async function openSettings(){
     const c=cfg(); let ips=lanInfo.ips||[], port=lanInfo.port||8787;
     try{ const r=await gv.voice.config(); ips=r.ips||ips; port=r.port||port; }catch(e){}
     const lan=ips[0]?'ws://'+ips[0]+':'+port:'ws://IP:'+port;
     const kind=conn==='on'?t(srv.kind==='shared'?'v_srv_shared':(srv.kind==='custom'?'v_srv_custom':(srv.kind==='p2p'?'v_srv_p2p':'v_srv_local'))):t('v_st_off');
-    const chk=(id,key,label)=>'<label class="vchk"><input type="checkbox" id="'+id+'"'+(c[key]?' checked':'')+'><span>'+esc(t(label))+'</span></label>';
     openModal('<h3>'+ic('cog')+esc(t('v_settings'))+'</h3>'
       +'<div class="vf"><label>'+esc(t('v_set_name'))+'</label><input id="vsName" maxlength="22" value="'+esc(c.name)+'"></div>'
-      +'<div class="vf"><label>'+esc(t('v_set_mic'))+'</label><select id="vsMic"></select></div>'
-      +'<div class="vf"><label>'+esc(t('v_set_level'))+'</label><div class="meter"><i id="vsMeter"></i></div></div>'
-      +'<div class="vf"><label>'+esc(t('v_set_out'))+'</label><select id="vsOut"></select></div>'
-      +'<div class="vf"><label>'+esc(t('v_set_audio'))+'</label><div class="vchks">'+chk('vsNoise','noise','v_set_noise')+chk('vsEcho','echo','v_set_echo')+chk('vsAgc','agc','v_set_agc')+'</div></div>'
+      +'<div class="vf"><label>'+esc(t('a_title'))+'</label><button class="btn ghost" id="vsAudio" type="button">'+ic('mic')+'<span>'+esc(t('a_open'))+'</span></button><small>'+esc(t('a_open_d'))+'</small></div>'
       +'<div class="vf"><label>'+esc(t('v_set_server'))+' <b class="vsrv">'+esc(kind)+'</b></label><input id="vsSrv" dir="ltr" value="'+esc(isLocalUrl(normUrl(c.server))?'':c.server)+'" placeholder="'+esc(t('v_set_server_ph'))+'" spellcheck="false"><small>'+esc(t('v_set_server_d',{a:lan}))+'</small></div>'
       +'<div class="vm-foot"><button class="btn ghost" data-vm="close">'+esc(t('v_cancel'))+'</button><button class="btn pri" id="vsSave">'+esc(t('v_set_save'))+'</button></div>',()=>{
-        let tmp=null, raf=0, an=null, src=null, dead=false;
-        const stopTest=()=>{ cancelAnimationFrame(raf); try{ src&&src.disconnect(); }catch(e){} an=src=null; if(tmp){ tmp.getTracks().forEach(x=>x.stop()); tmp=null; } };
-        const fill=async()=>{
-          let devs=[]; try{ devs=await navigator.mediaDevices.enumerateDevices(); }catch(e){}
-          if(dead) return;
-          const opt=(d,sel)=>'<option value="'+esc(d.deviceId)+'"'+(d.deviceId===sel?' selected':'')+'>'+esc(d.label||d.deviceId.slice(0,8))+'</option>';
-          const def='<option value="">'+esc(t('v_set_def'))+'</option>';
-          $('#vsMic').innerHTML=def+devs.filter(d=>d.kind==='audioinput'&&d.deviceId!=='default'&&d.deviceId!=='communications').map(d=>opt(d,c.micId)).join('');
-          $('#vsOut').innerHTML=def+devs.filter(d=>d.kind==='audiooutput'&&d.deviceId!=='default'&&d.deviceId!=='communications').map(d=>opt(d,c.outId)).join('');
-        };
-        const test=async()=>{
-          stopTest();
-          const id=$('#vsMic').value;
-          try{
-            tmp=await navigator.mediaDevices.getUserMedia({audio:id?{deviceId:{exact:id}}:true});
-            if(dead){ stopTest(); return; }
-            const cx=getCtx(); src=cx.createMediaStreamSource(tmp); an=cx.createAnalyser(); an.fftSize=512; src.connect(an);
-            const buf=new Uint8Array(an.fftSize);
-            const loop=()=>{ if(!an) return; an.getByteTimeDomainData(buf); let s=0; for(const v of buf){ const x=(v-128)/128; s+=x*x; }
-              const m=$('#vsMeter'); if(m) m.style.width=Math.min(100,Math.sqrt(s/buf.length)*340)+'%'; raf=requestAnimationFrame(loop); };
-            loop();
-          }catch(e){}
-          fill();
-        };
-        fill().then(test); $('#vsMic').onchange=test;
-        $('#vsSave').onclick=async()=>{
+        $('#vsAudio').onclick=()=>{ closeModal(); try{ showView('settings'); goSec('audio'); }catch(e){} };
+        $('#vsSave').onclick=()=>{
           const old=cfg();
-          const patch={name:$('#vsName').value.trim()||old.name,micId:$('#vsMic').value,outId:$('#vsOut').value,noise:$('#vsNoise').checked,echo:$('#vsEcho').checked,agc:$('#vsAgc').checked,server:$('#vsSrv').value.trim()};
-          setCfg(patch); stopTest(); closeModal();
+          const patch={name:$('#vsName').value.trim()||old.name,server:$('#vsSrv').value.trim()};
+          setCfg(patch); closeModal();
           if(wsOpen()&&patch.name!==old.name) send({t:'hello',name:myName()});
           if(normUrl(patch.server)!==normUrl(old.server)) reconnectNow();
-          peers.forEach(p=>applySink(p.audio));
-          if(room&&(patch.micId!==old.micId||patch.noise!==old.noise||patch.echo!==old.echo||patch.agc!==old.agc)) await ensureMic(true);
           renderCall();
         };
-        return ()=>{ dead=true; stopTest(); };
+        return ()=>{};
       });
   }
 
@@ -760,7 +738,7 @@ const VOICE=(()=>{
     root.addEventListener('input',e=>{
       if(e.target.id==='vgFilter'){ ui.filter=e.target.value; renderRooms(); }
       else if(e.target.id==='vgCode'){ e.target.value=cleanCode(e.target.value); }
-      else if(e.target.dataset&&e.target.dataset.vol){ const p=peers.get(e.target.dataset.vol); if(p){ p.vol=e.target.value/100; if(p.audio) p.audio.volume=p.vol; } }
+      else if(e.target.dataset&&e.target.dataset.vol){ const p=peers.get(e.target.dataset.vol); if(p){ p.vol=e.target.value/100; if(!AXA.setPeerVol(p.id,e.target.value,p.name)&&p.audio) p.audio.volume=Math.min(1,p.vol); const o=e.target.nextElementSibling; if(o) o.textContent=Math.round(e.target.value)+'%'; try{ AXUI.syncPeers(); }catch(err){} } }
     });
     root.addEventListener('keydown',e=>{ if(e.target.id==='vgCode'&&e.key==='Enter') $('#vgJoinCode').click(); });
     root.addEventListener('pointerdown',e=>{ if(e.target.dataset&&e.target.dataset.vol) ui.drag=true; });
@@ -774,6 +752,11 @@ const VOICE=(()=>{
       if(room&&(!tr||tr.readyState!=='live')) ensureMic(true);
       peers.forEach(p=>applySink(p.audio));
     }); }catch(e){}
+    /* audio settings changed (Settings > Audio): re-open the mic only when a setting that needs a new capture changed; everything else is live */
+    AXA.onChange(patch=>{
+      if(room&&['micId','echo','noise','agc','voiceOnly'].some(k=>k in patch)) ensureMic(true);
+      if(room) renderCall();
+    });
   }
   function act(a){
     if(a==='mute') toggleMute();
@@ -792,5 +775,11 @@ const VOICE=(()=>{
     if(v==='voice') renderMain();
   }
   function rerender(){ const l=$('#vLobby'); if(l) l.dataset.lang=''; renderMain(); }
-  return {init,onView,rerender,inRoom:()=>!!room};
+  function setPeerVolume(id,v){
+    const p=peers.get(id); if(!p) return; p.vol=v/100;
+    if(!AXA.setPeerVol(id,v,p.name)&&p.audio) p.audio.volume=Math.min(1,p.vol);
+    const el=document.querySelector('[data-vol="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');          // keep the slider in the room view in step
+    if(el){ el.value=v; const o=el.nextElementSibling; if(o) o.textContent=Math.round(v)+'%'; }
+  }
+  return {init,onView,rerender,inRoom:()=>!!room,peers:()=>[...peers.values()].map(p=>({id:p.id,name:p.name,vol:p.vol})),setPeerVolume};
 })();
