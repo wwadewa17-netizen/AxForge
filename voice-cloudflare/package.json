@@ -1,0 +1,10 @@
+{
+  "name": "axforge-voice-cloudflare",
+  "version": "1.2",
+  "private": true,
+  "description": "AxForge voice rooms on Cloudflare Workers + Durable Objects (free plan)",
+  "scripts": {
+    "deploy": "npx --yes wrangler@4 deploy",
+    "dev": "npx --yes wrangler@4 dev"
+  }
+}

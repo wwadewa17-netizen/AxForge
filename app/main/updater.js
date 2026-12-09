@@ -140,19 +140,29 @@ function firstRunPrefs() {
   } catch (e) { return {}; }
 }
 
-// عنوان خادم الصوت المشترك: الحقل voiceServer في app/package.json (يُقرأ من GitHub فيتغيّر عند الجميع بدون تحديث البرنامج).
-// The shared voice server address: the "voiceServer" field of app/package.json, read live from GitHub (cached 10 min), else the bundled value.
+// إعدادات الصوت القابلة للتغيير بدون تحديث البرنامج (من app/package.json على GitHub، مخزّنة 10 دقائق):
+//   voiceServer  = عنوان خادم مشترك (اختياري؛ الوضع المباشر المجاني يعمل بدونه)
+//   voiceBrokers = قائمة وسطاء MQTT العامّين (wss://...) للوضع المباشر    voiceIce = خوادم STUN/TURN
+// Voice settings that can change without an app update ("voiceServer" / "voiceBrokers" / "voiceIce" in app/package.json on GitHub, cached 10 min).
 let vsCache = null;
-async function voiceServerUrl() {
+const okBrokers = (a) => Array.isArray(a) ? a.map(String).filter((u) => /^wss:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/i.test(u)).slice(0, 6) : null;
+const okIce = (a) => Array.isArray(a) ? a.filter((s) => s && typeof s === 'object' && (typeof s.urls === 'string' || Array.isArray(s.urls)) && JSON.stringify(s.urls).match(/stuns?:|turns?:/)).slice(0, 8) : null;
+async function voiceRemote() {
   if (vsCache && Date.now() - vsCache.t < 10 * 60 * 1000) return vsCache.v;
-  let v = '';
+  let pkg = null;
   for (const src of UPD_SOURCES().slice(0, 4)) {
     const r = await fetchFromSource(src);
-    if (r.pkg) { v = String(r.pkg.voiceServer || '').trim(); break; }
+    if (r.pkg) { pkg = r.pkg; break; }
   }
-  if (!v) v = String(APP_PKG.voiceServer || '').trim();
+  if (!pkg) pkg = APP_PKG;
+  const v = {
+    url: String(pkg.voiceServer || APP_PKG.voiceServer || '').trim(),
+    brokers: okBrokers(pkg.voiceBrokers) || okBrokers(APP_PKG.voiceBrokers),
+    ice: okIce(pkg.voiceIce) || okIce(APP_PKG.voiceIce)
+  };
   vsCache = { t: Date.now(), v };
   return v;
 }
+const voiceServerUrl = async () => (await voiceRemote()).url;
 
-module.exports = { register, stop, firstRunPrefs, checkUpdate, voiceServerUrl, APP_VERSION, APP_DATE, GH_REPO };
+module.exports = { register, stop, firstRunPrefs, checkUpdate, voiceServerUrl, voiceRemote, APP_VERSION, APP_DATE, GH_REPO };

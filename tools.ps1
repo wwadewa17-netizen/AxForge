@@ -258,9 +258,11 @@ function Invoke-Publish([bool]$CheckOnly) {
     New-Item -ItemType Directory -Force -Path $out | Out-Null
     Copy-Item (Join-Path $root 'app')   -Destination $out -Recurse -Force
     Copy-Item (Join-Path $root 'setup') -Destination $out -Recurse -Force
-    foreach ($f in 'README.md', 'tools.ps1', 'AxForge.cmd', 'render.yaml', '.gitignore') {
+    foreach ($f in 'README.md', 'tools.ps1', 'AxForge.cmd', '.gitignore') {
       $p = Join-Path $root $f; if (Test-Path $p) { Copy-Item $p -Destination $out -Force }
     }
+    $vc = Join-Path $root 'voice-cloudflare'
+    if (Test-Path $vc) { Copy-Item $vc -Destination $out -Recurse -Force }
     Copy-Item $setupExe -Destination $out -Force
 
     # repo name is read from setup\Setup.cs (Cfg.Repo) so it only lives in one place

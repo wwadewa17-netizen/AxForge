@@ -1,11 +1,12 @@
 /* AxForge — Voice rooms for every game.
    Lobby (all games)  ->  one game's rooms  ->  inside a room.
    WebSocket (server/ folder) = room lists + signaling.   WebRTC = the audio itself, peer-to-peer (mesh), Opus tuned for voice.
-   Server: the shared one is read from "voiceServer" in app/package.json (GitHub) so EVERYONE sees the same rooms;
-           if none is reachable the app starts its own built-in server (same network only).
+   Connection, best first: a server typed in Voice settings -> the shared server ("voiceServer" in app/package.json on GitHub, optional)
+           -> SERVERLESS mode (js/p2p.js: free public brokers, works for everyone with nothing to deploy) -> the built-in local server (same network only).
    Uses the globals of app.js ($, $$, esc, ic, t, toast, SFX, SET, saveSet, lang, state, showView, apiJson). */
 const VOICE=(()=>{
-  const LOCAL_URL='ws://localhost:8787';
+  const LOCAL_URL='ws://localhost:8787', P2P_URL='p2p://axforge';
+  let P2P_CFG={brokers:null,ice:null};                 // optional overrides read from GitHub (voiceBrokers / voiceIce in app/package.json)
 
   /* Add a game: id (letters/digits), English name, Arabic name, two colours, emoji,
      steam = Steam app id(s) (artwork from Steam's CDN), epic = Epic store search word (artwork from Epic when it is not on Steam). */
@@ -137,9 +138,10 @@ const VOICE=(()=>{
   async function candidates(){
     const c=cfg(), list=[], custom=normUrl(c.server);
     let remote='';
-    try{ const r=await gv.voice.config(); lanInfo={ips:r.ips||[],port:r.port||8787}; remote=normUrl(r.remote); }catch(e){}
+    try{ const r=await gv.voice.config(); lanInfo={ips:r.ips||[],port:r.port||8787}; remote=normUrl(r.remote); P2P_CFG={brokers:Array.isArray(r.brokers)?r.brokers:null,ice:Array.isArray(r.ice)?r.ice:null}; }catch(e){}
     if(custom&&!isLocalUrl(custom)) list.push({url:custom,kind:'custom'});
     else if(remote) list.push({url:remote,kind:'shared'});
+    if(window.AXP2P) list.push({url:P2P_URL,kind:'p2p'});
     list.push({url:LOCAL_URL,kind:'local'});
     return list;
   }
@@ -148,7 +150,7 @@ const VOICE=(()=>{
     return new Promise(res=>{
       let done=false,w=null; const tm=setTimeout(()=>fin(null),ms);
       const fin=r=>{ if(done) return; done=true; clearTimeout(tm); if(!r&&w){ try{ w.onopen=w.onclose=w.onerror=w.onmessage=null; w.close(); }catch(e){} } res(r); };
-      try{ w=new WebSocket(cand.url); }catch(e){ fin(null); return; }
+      try{ w=cand.kind==='p2p'?new AXP2P.Socket({brokers:P2P_CFG.brokers,ice:P2P_CFG.ice}):new WebSocket(cand.url); }catch(e){ fin(null); return; }
       w.onerror=()=>fin(null); w.onclose=()=>fin(null);
       w.onmessage=ev=>{ let m; try{ m=JSON.parse(ev.data); }catch(e){ return; } if(m&&m.t==='welcome') fin({w,m}); };
     });
@@ -164,7 +166,7 @@ const VOICE=(()=>{
       for(const cand of list){
         if(!started) break;
         if(cand.kind==='local'){ try{ await gv.voice.host(); }catch(e){} }
-        const r=await tryOpen(cand,cand.kind==='local'?4000:28000);    // a free host may need ~30 s to wake up
+        const r=await tryOpen(cand,cand.kind==='local'?4000:(cand.kind==='p2p'?16000:14000));
         if(r){ got={cand,r}; break; }
       }
     }catch(e){}
@@ -185,9 +187,12 @@ const VOICE=(()=>{
     mine.onerror=()=>{};
     clearInterval(pingT); pingT=setInterval(()=>send({t:'ping',ts:Date.now()}),5000);
     onMsg(got.r.m);
-    /* running on the local server only: keep looking for the shared one */
+    /* not on the best option yet (only the serverless / local mode): keep looking for a shared or custom server (e.g. one added later on GitHub) */
     clearInterval(upgradeT);
-    if(srv.kind==='local') upgradeT=setInterval(async()=>{ if(room||connecting) return; const l=await candidates(); if(l[0].kind!=='local') reconnectNow(); },45000);
+    if(srv.kind==='local'||srv.kind==='p2p') upgradeT=setInterval(async()=>{
+      if(room||connecting) return; const l=await candidates(); const k=l[0].kind;
+      if(k!==srv.kind&&(k==='shared'||k==='custom'||(k==='p2p'&&srv.kind==='local'))) reconnectNow();
+    },45000);
   }
   function schedule(){ clearTimeout(rt); if(!started) return; rt=setTimeout(connect,backoff); backoff=Math.min(Math.round(backoff*1.7),15000); }
   function reconnectNow(){ backoff=1000; clearInterval(upgradeT); if(ws){ const old=ws; ws=null; try{ old.close(); }catch(e){} } clearTimeout(rt); gen++; connecting=false; connect(); }
@@ -206,8 +211,8 @@ const VOICE=(()=>{
       case 'stats': stats=m.stats||stats; renderStatus(); if(ui.mode==='lobby') renderLobby(); else if(ui.mode==='game') renderGameSub(); break;
       case 'rooms': if(m.game===ui.game){ rooms=m.rooms||[]; if(ui.mode==='game') renderRooms(); } break;
       case 'joined': busy=null; closeModal(); enterRoom(m); break;
-      case 'kicked': if(room){ teardownCall(); ui.mode='game'; if(ui.game) send({t:'watch',game:ui.game}); renderMain(); toast(t('v_kicked'),'bad'); } break;
-      case 'peer-joined': if(room&&m.peer){ const p=makePeer(m.peer,false); toast(t('v_j',{n:p.name}),'',false); SFX.play('on'); renderCall(); } break;
+      case 'kicked': if(room){ teardownCall(); ui.mode='game'; if(ui.game) send({t:'watch',game:ui.game}); renderMain(); toast(m.code==='room_full'?t('v_e_room_full'):t('v_kicked'),'bad'); } break;
+      case 'peer-joined': if(room&&m.peer){ const p=makePeer(m.peer,!!m.init); toast(t('v_j',{n:p.name}),'',false); SFX.play('on'); renderCall(); } break;
       case 'peer-left': {
         const p=peers.get(m.id); if(!p) break;
         toast(t('v_l',{n:p.name}),'',false); SFX.play('off'); dropPeer(m.id);
@@ -685,7 +690,7 @@ const VOICE=(()=>{
     const c=cfg(); let ips=lanInfo.ips||[], port=lanInfo.port||8787;
     try{ const r=await gv.voice.config(); ips=r.ips||ips; port=r.port||port; }catch(e){}
     const lan=ips[0]?'ws://'+ips[0]+':'+port:'ws://IP:'+port;
-    const kind=conn==='on'?t(srv.kind==='shared'?'v_srv_shared':(srv.kind==='custom'?'v_srv_custom':'v_srv_local')):t('v_st_off');
+    const kind=conn==='on'?t(srv.kind==='shared'?'v_srv_shared':(srv.kind==='custom'?'v_srv_custom':(srv.kind==='p2p'?'v_srv_p2p':'v_srv_local'))):t('v_st_off');
     const chk=(id,key,label)=>'<label class="vchk"><input type="checkbox" id="'+id+'"'+(c[key]?' checked':'')+'><span>'+esc(t(label))+'</span></label>';
     openModal('<h3>'+ic('cog')+esc(t('v_settings'))+'</h3>'
       +'<div class="vf"><label>'+esc(t('v_set_name'))+'</label><input id="vsName" maxlength="22" value="'+esc(c.name)+'"></div>'

@@ -86,7 +86,10 @@ static class Strings
         Add("err", "حدث خطأ", "Something went wrong");
         Add("retry", "إعادة المحاولة", "Retry");
         Add("close", "إغلاق", "Close");
-        Add("noinet", "تعذّر التحميل بعد تجربة كل الخوادم. تأكد من اتصال الإنترنت ثم اضغط إعادة المحاولة (لا حاجة لـ VPN في الغالب).", "Download failed after trying every server. Check your connection and press Retry (a VPN is usually not needed).");
+        Add("noinet", "تعذّر التحميل بعد تجربة كل الخوادم. تأكد من اتصال الإنترنت ثم اضغط إعادة المحاولة — التحميل يكمل من حيث توقف ولا يبدأ من الصفر. وتقدر أيضًا تغيّر المجلد.", "Download failed after trying every server. Check your connection and press Retry - it continues where it stopped, it does not start over. You can also change the folder.");
+        Add("change", "تغيير المجلد", "Change folder");
+        Add("cancel", "إلغاء وتغيير المجلد", "Cancel and change folder");
+        Add("dest", "مسار التثبيت", "Installing to");
         Add("badzip", "ملف GitHub لا يحتوي مجلد app. تأكد أن المستودع يحتوي app\\package.json على الفرع main.", "The GitHub archive has no app folder. Make sure the repo has app\\package.json on the main branch.");
     }
     static void Add(string k, string ar, string en) { T[k] = new string[] { ar, en }; }
@@ -98,12 +101,318 @@ static class Strings
     }
 }
 
+class CancelledException : Exception { public CancelledException() : base("cancelled") { } }
+
+class Mirror
+{
+    public string Url;
+    public double Speed;                               // bytes per second (moving average), 0 = not measured yet
+    public int Fails;                                  // failures in a row
+    public DateTime Until = DateTime.MinValue;         // resting until (UTC) after repeated failures
+}
+
+// Segmented + resumable download. The file is cut into 2 MB pieces that several connections fetch AT THE SAME TIME
+// from every mirror that works: faster mirrors get more pieces, and a stalled or too-slow piece is fetched again from another mirror.
+// Finished pieces are remembered in "<file>.state", so Retry (or restarting Setup) continues where it stopped instead of starting over.
+class BigDl
+{
+    public Mirror[] Mirrors;
+    public long Total;
+    public string Part, StateFile;
+    public Action<string> Log;
+    public Action<double, string> Progress;            // fraction 0..1 + detail text ("35.2 / 118.0 MB  ·  4.1 MB/s")
+
+    const int Chunk = 2 * 1024 * 1024;
+    readonly object sync = new object();
+    FileStream fs;
+    bool[] done;
+    int remaining;
+    Queue<int> pending = new Queue<int>();
+    int[] attempts;
+    class Active { public DateTime Start; public int Copies; public Mirror First; }
+    Dictionary<int, Active> active = new Dictionary<int, Active>();      // pieces being fetched right now
+    long doneBytes, inflight;
+    volatile bool stop, fatal;
+    string fatalMsg = "";
+    Random rnd = new Random();
+
+    long SizeOf(int i) { return Math.Min((long)Chunk, Total - (long)i * Chunk); }
+
+    static string Inv(long v) { return v.ToString(CultureInfo.InvariantCulture); }
+
+    static string Fmt(long got, long total, double speed)
+    {
+        string s = (got / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture) + " / " + (total / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture) + " MB";
+        if (speed > 1)
+            s += "  ·  " + (speed >= 1048576 ? (speed / 1048576.0).ToString("0.0", CultureInfo.InvariantCulture) + " MB/s" : ((int)(speed / 1024)).ToString(CultureInfo.InvariantCulture) + " KB/s");
+        return s;
+    }
+
+    void SaveState()
+    {
+        try
+        {
+            lock (sync)
+            {
+                fs.Flush(true);                                    // the pieces must be on disk BEFORE they are listed as finished
+                StringBuilder sb = new StringBuilder();
+                sb.Append("v1|").Append(Inv(Total)).Append('|').Append(Inv(Chunk)).Append('|');
+                for (int i = 0; i < done.Length; i++) if (done[i]) sb.Append(Inv(i)).Append(',');
+                File.WriteAllText(StateFile, sb.ToString());
+            }
+        }
+        catch { }
+    }
+
+    bool LoadState(int n)
+    {
+        string t = File.ReadAllText(StateFile);
+        string[] p = t.Split('|');
+        if (p.Length < 4 || p[0] != "v1" || p[1] != Inv(Total) || p[2] != Inv(Chunk)) return false;
+        foreach (string x in p[3].Split(','))
+        {
+            if (x.Length == 0) continue;
+            int i;
+            if (int.TryParse(x, NumberStyles.Integer, CultureInfo.InvariantCulture, out i) && i >= 0 && i < n) done[i] = true;
+        }
+        return true;
+    }
+
+    // weighted random choice: faster mirrors get more pieces; a mirror that was never measured gets tried first
+    Mirror Pick(Mirror exclude)
+    {
+        lock (sync)
+        {
+            DateTime now = DateTime.UtcNow;
+            List<Mirror> live = new List<Mirror>();
+            foreach (Mirror m in Mirrors) if (m.Until <= now && m != exclude) live.Add(m);
+            if (live.Count == 0) foreach (Mirror m in Mirrors) if (m.Until <= now) live.Add(m);
+            if (live.Count == 0) { foreach (Mirror m in Mirrors) m.Until = DateTime.MinValue; live.AddRange(Mirrors); }
+            double top = 0;
+            double[] w = new double[live.Count];
+            for (int i = 0; i < live.Count; i++) { w[i] = live[i].Speed > 0 ? live[i].Speed : 3.0 * 1048576; if (w[i] > top) top = w[i]; }
+            double sum = 0;
+            for (int i = 0; i < w.Length; i++) { if (w[i] < top * 0.05) w[i] = top * 0.05; sum += w[i]; }
+            double r = rnd.NextDouble() * sum;
+            for (int i = 0; i < w.Length; i++) { r -= w[i]; if (r <= 0) return live[i]; }
+            return live[live.Count - 1];
+        }
+    }
+
+    // a piece slower than this (after 6 s) is dropped and fetched from another mirror
+    double MinRate(Mirror me)
+    {
+        lock (sync)
+        {
+            DateTime now = DateTime.UtcNow;
+            double best = 0;
+            foreach (Mirror o in Mirrors) if (o != me && o.Until <= now && o.Speed > best) best = o.Speed;
+            return Math.Max(8 * 1024, best * 0.15);
+        }
+    }
+
+    void GetChunk(Mirror m, long from, int len, byte[] buf, Action<int> onBytes)
+    {
+        HttpWebRequest rq = Net.MakeReq(m.Url, 15000, 15000);
+        rq.AddRange(from, from + len - 1);
+        DateTime t0 = DateTime.UtcNow;
+        using (HttpWebResponse rs = (HttpWebResponse)rq.GetResponse())
+        {
+            if (rs.StatusCode != HttpStatusCode.PartialContent) throw new IOException("no range support (" + ((int)rs.StatusCode).ToString(CultureInfo.InvariantCulture) + ")");
+            string cr = rs.Headers["Content-Range"];
+            if (cr != null && !cr.TrimEnd().EndsWith("/" + Inv(Total), StringComparison.Ordinal)) throw new IOException("different file on this mirror");
+            using (Stream ins = rs.GetResponseStream())
+            {
+                int off = 0;
+                while (off < len)
+                {
+                    if (stop || Net.Cancel) throw new CancelledException();
+                    int n = ins.Read(buf, off, len - off);
+                    if (n <= 0) throw new IOException("connection closed early");
+                    off += n;
+                    onBytes(n);
+                    double el = (DateTime.UtcNow - t0).TotalSeconds;
+                    if (el > 6 && off / el < MinRate(m)) throw new IOException("too slow");
+                }
+            }
+        }
+    }
+
+    void Worker()
+    {
+        byte[] buf = new byte[Chunk];
+        while (!stop && !fatal && !Net.Cancel)
+        {
+            int idx = -1;
+            bool dup = false;
+            Mirror first = null;
+            lock (sync)
+            {
+                if (remaining == 0) return;
+                if (pending.Count > 0) idx = pending.Dequeue();
+                else
+                {
+                    // nothing left to start: help with the piece that has been running the longest (the first copy to finish wins),
+                    // so one slow mirror cannot hold up the last few MB
+                    DateTime oldest = DateTime.MaxValue;
+                    foreach (KeyValuePair<int, Active> kv in active)
+                        if (kv.Value.Copies == 1 && (DateTime.UtcNow - kv.Value.Start).TotalSeconds > 1.5 && kv.Value.Start < oldest) { oldest = kv.Value.Start; idx = kv.Key; }
+                    if (idx >= 0) { dup = true; first = active[idx].First; }
+                }
+                if (idx >= 0)
+                {
+                    Active a;
+                    if (!active.TryGetValue(idx, out a)) { a = new Active(); a.Start = DateTime.UtcNow; active[idx] = a; }
+                    a.Copies++;
+                }
+            }
+            if (idx < 0) { Thread.Sleep(150); continue; }
+
+            long from = (long)idx * Chunk;
+            int len = (int)SizeOf(idx);
+            Mirror m = Pick(dup ? first : null);
+            lock (sync) { Active a; if (active.TryGetValue(idx, out a) && a.First == null) a.First = m; }
+            long got = 0;
+            bool ok = false;
+            DateTime t0 = DateTime.UtcNow;
+            try
+            {
+                GetChunk(m, from, len, buf, delegate(int n) { got += n; Interlocked.Add(ref inflight, n); });
+                ok = true;
+            }
+            catch (Exception ex)
+            {
+                if (!(ex is CancelledException) && Log != null) Log("  piece " + idx.ToString(CultureInfo.InvariantCulture) + " failed on " + m.Url + ": " + ex.Message);
+            }
+
+            if (ok)
+            {
+                double secs = Math.Max(0.05, (DateTime.UtcNow - t0).TotalSeconds);
+                try
+                {
+                    lock (sync)
+                    {
+                        Active a;
+                        if (active.TryGetValue(idx, out a)) { a.Copies--; if (a.Copies <= 0) active.Remove(idx); }
+                        double sp = len / secs;
+                        m.Fails = 0;
+                        m.Speed = m.Speed <= 0 ? sp : m.Speed * 0.6 + sp * 0.4;
+                        if (!done[idx])
+                        {
+                            fs.Position = from;
+                            fs.Write(buf, 0, len);
+                            done[idx] = true;
+                            remaining--;
+                            Interlocked.Add(ref doneBytes, len);
+                            Interlocked.Add(ref inflight, -len);           // this copy won: its bytes move from "in flight" to "done"
+                        }
+                        else Interlocked.Add(ref inflight, -got);           // another copy of this piece finished first
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Interlocked.Add(ref inflight, -got);
+                    if (!stop) { fatal = true; fatalMsg = "disk error: " + ex.Message; }
+                    return;
+                }
+            }
+            else
+            {
+                Interlocked.Add(ref inflight, -got);
+                if (stop || Net.Cancel) return;
+                lock (sync)
+                {
+                    Active a;
+                    if (active.TryGetValue(idx, out a)) { a.Copies--; if (a.Copies <= 0) active.Remove(idx); }
+                    m.Fails++;
+                    if (m.Fails >= 3) { m.Until = DateTime.UtcNow.AddSeconds(45); m.Fails = 0; }
+                    if (!done[idx] && !active.ContainsKey(idx))                // no other copy is still working on it
+                    {
+                        attempts[idx]++;
+                        if (attempts[idx] > 14) { fatal = true; fatalMsg = "piece " + idx.ToString(CultureInfo.InvariantCulture) + " could not be downloaded from any server"; }
+                        else pending.Enqueue(idx);
+                    }
+                }
+                Thread.Sleep(300);
+            }
+        }
+    }
+
+    // true = whole file is on disk (still to be verified by the caller); false = failed (the finished pieces are kept for Retry)
+    public bool Run()
+    {
+        int n = (int)((Total + Chunk - 1) / Chunk);
+        done = new bool[n]; attempts = new int[n];
+        bool resumed = false;
+        try { if (File.Exists(Part) && File.Exists(StateFile) && new FileInfo(Part).Length == Total) resumed = LoadState(n); } catch { resumed = false; }
+        fs = new FileStream(Part, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite);
+        try
+        {
+            if (!resumed) { done = new bool[n]; fs.SetLength(0); fs.SetLength(Total); }
+            remaining = 0; doneBytes = 0; inflight = 0;
+            for (int i = 0; i < n; i++)
+            {
+                if (done[i]) doneBytes += SizeOf(i);
+                else { remaining++; pending.Enqueue(i); }
+            }
+            if (resumed && Log != null) Log("resuming: " + Inv(doneBytes) + " of " + Inv(Total) + " bytes already downloaded");
+
+            int threads = Math.Min(8, Math.Max(3, Mirrors.Length * 3));
+            List<Thread> ts = new List<Thread>();
+            for (int k = 0; k < threads; k++)
+            {
+                Thread t = new Thread(Worker);
+                t.IsBackground = true; t.Start(); ts.Add(t);
+                Thread.Sleep(60);
+            }
+
+            DateTime lastTick = DateTime.UtcNow, lastSave = lastTick, lastGain = lastTick;
+            long lastBytes = doneBytes, best = doneBytes;
+            double speed = 0;
+            bool finished = false;
+            while (true)
+            {
+                Thread.Sleep(250);
+                DateTime now = DateTime.UtcNow;
+                if (Net.Cancel || fatal) break;
+                int rem;
+                lock (sync) { rem = remaining; }
+                long cur = Math.Min(Total, Interlocked.Read(ref doneBytes) + Interlocked.Read(ref inflight));
+                if (cur > best) { best = cur; lastGain = now; }
+                double dt = (now - lastTick).TotalSeconds;
+                if (dt >= 1.0)
+                {
+                    double inst = (cur - lastBytes) / dt;
+                    if (inst < 0) inst = 0;
+                    speed = speed <= 0 ? inst : speed * 0.6 + inst * 0.4;
+                    lastBytes = cur; lastTick = now;
+                }
+                if (Progress != null) Progress((double)best / Total, Fmt(best, Total, speed));
+                if ((now - lastSave).TotalSeconds >= 3) { SaveState(); lastSave = now; }
+                if (rem == 0) { finished = true; break; }
+                if ((now - lastGain).TotalSeconds > 90) { fatal = true; fatalMsg = "no progress for 90 seconds"; break; }
+            }
+            stop = true;
+            DateTime dl = DateTime.UtcNow.AddSeconds(5);
+            foreach (Thread t in ts) t.Join(Math.Max(1, (int)(dl - DateTime.UtcNow).TotalMilliseconds));
+            SaveState();
+            if (Net.Cancel) throw new CancelledException();
+            if (fatal && Log != null) Log("download stopped: " + fatalMsg);
+            return finished && !fatal;
+        }
+        finally { stop = true; try { fs.Close(); } catch { } }
+    }
+}
+
 class Net
 {
+    public static volatile bool Cancel;              // set by the "cancel" button
+    public static Action<string> OnDetail;            // "35.2 / 118.0 MB  ·  4.1 MB/s" for the progress page
+
     public static void Init()
     {
         ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | (SecurityProtocolType)768 | (SecurityProtocolType)192; // TLS 1.2 / 1.1 / 1.0 (3072 = Tls12)
-        ServicePointManager.DefaultConnectionLimit = 8;
+        ServicePointManager.DefaultConnectionLimit = 32;
         ServicePointManager.Expect100Continue = false;
     }
 
@@ -156,6 +465,147 @@ class Net
                 if (log != null) log("  failed: " + ex.Message);
                 try { File.Delete(part); } catch { }
             }
+        }
+        return false;
+    }
+
+    public static HttpWebRequest MakeReq(string url, int timeout, int rwTimeout)
+    {
+        HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
+        rq.UserAgent = "AxForge-Setup";
+        try { IWebProxy px = WebRequest.GetSystemWebProxy(); px.Credentials = CredentialCache.DefaultCredentials; rq.Proxy = px; } catch { }
+        rq.Timeout = timeout; rq.ReadWriteTimeout = rwTimeout;
+        rq.AllowAutoRedirect = true;
+        return rq;
+    }
+
+    // asks a mirror for the first byte only: returns the file size (0 = unreachable); ranges = it supports downloading pieces
+    static long Probe(string url, out bool ranges)
+    {
+        ranges = false;
+        try
+        {
+            HttpWebRequest rq = MakeReq(url, 10000, 10000);
+            rq.AddRange(0, 0);
+            using (HttpWebResponse rs = (HttpWebResponse)rq.GetResponse())
+            {
+                if (rs.StatusCode == HttpStatusCode.PartialContent)
+                {
+                    string cr = rs.Headers["Content-Range"];                 // "bytes 0-0/123456"
+                    if (cr == null) return 0;
+                    int i = cr.LastIndexOf('/');
+                    long t;
+                    if (i >= 0 && long.TryParse(cr.Substring(i + 1).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out t) && t > 0) { ranges = true; return t; }
+                    return 0;
+                }
+                if (rs.StatusCode == HttpStatusCode.OK && rs.ContentLength > 0) return rs.ContentLength;
+            }
+        }
+        catch { }
+        return 0;
+    }
+
+    static string Sha256(string path)
+    {
+        using (FileStream f = File.OpenRead(path))
+        using (System.Security.Cryptography.SHA256 h = System.Security.Cryptography.SHA256.Create())
+        {
+            byte[] b = h.ComputeHash(f);
+            StringBuilder sb = new StringBuilder();
+            foreach (byte x in b) sb.Append(x.ToString("x2"));
+            return sb.ToString();
+        }
+    }
+
+    // the official checksum of an Electron zip (so a damaged download is never installed)
+    public static string FetchSha(string version, string file)
+    {
+        string t = GetText(new string[] {
+            "https://cdn.npmmirror.com/binaries/electron/v" + version + "/SHASUMS256.txt",
+            "https://github.com/electron/electron/releases/download/v" + version + "/SHASUMS256.txt",
+            "https://registry.npmmirror.com/-/binary/electron/v" + version + "/SHASUMS256.txt" }, null);
+        if (t == null) return null;
+        Match m = Regex.Match(t, "([0-9a-fA-F]{64})\\s+\\*?" + Regex.Escape(file));
+        return m.Success ? m.Groups[1].Value.ToLowerInvariant() : null;
+    }
+
+    // Fast download of a big file from several mirrors at once (see BigDl). Returns true when destFile is complete and verified.
+    // Throws CancelledException when the user cancels. On failure the finished pieces stay on disk, so the next call resumes.
+    public static bool DownloadBig(string[] urls, string destFile, long minBytes, Func<string> shaProvider, Action<double, string> progress, Action<string> log)
+    {
+        try { if (File.Exists(destFile) && new FileInfo(destFile).Length >= minBytes && IsZip(destFile)) return true; } catch { }
+
+        // 1) ask every mirror at the same time: who answers, who can send pieces, how big is the file
+        int n = urls.Length;
+        long[] sizes = new long[n];
+        bool[] rg = new bool[n];
+        Thread[] pr = new Thread[n];
+        for (int i = 0; i < n; i++)
+        {
+            int k = i;
+            pr[i] = new Thread(delegate() { bool r; long sz = Probe(urls[k], out r); rg[k] = r; sizes[k] = sz; });
+            pr[i].IsBackground = true; pr[i].Start();
+        }
+        DateTime dl = DateTime.UtcNow.AddSeconds(14);
+        for (int i = 0; i < n; i++) pr[i].Join(Math.Max(50, (int)(dl - DateTime.UtcNow).TotalMilliseconds));
+        if (Cancel) throw new CancelledException();
+
+        // the file size that most piece-capable mirrors agree on
+        long total = 0; int bestVotes = 0;
+        for (int i = 0; i < n; i++)
+        {
+            if (!rg[i] || sizes[i] <= 0) continue;
+            int votes = 0;
+            for (int j = 0; j < n; j++) if (rg[j] && sizes[j] == sizes[i]) votes++;
+            if (votes > bestVotes) { bestVotes = votes; total = sizes[i]; }
+        }
+
+        if (total < minBytes)
+        {
+            // nobody supports pieces: plain single download from whoever answers
+            List<string> any = new List<string>();
+            for (int i = 0; i < n; i++) if (sizes[i] > 0) any.Add(urls[i]);
+            if (any.Count == 0) { if (log != null) log("no mirror answered"); return false; }
+            return Download(any.ToArray(), destFile, minBytes, true, delegate(double p) { if (progress != null) progress(p, ""); }, log);
+        }
+
+        List<Mirror> ml = new List<Mirror>();
+        for (int i = 0; i < n; i++)
+        {
+            if (!rg[i] || sizes[i] != total) continue;
+            Mirror m = new Mirror(); m.Url = urls[i]; ml.Add(m);
+            if (log != null) log("mirror ok: " + urls[i]);
+        }
+
+        // 2) the checksum is fetched while the file downloads
+        string sha = null;
+        Thread th = null;
+        if (shaProvider != null)
+        {
+            th = new Thread(delegate() { try { sha = shaProvider(); } catch { } });
+            th.IsBackground = true; th.Start();
+        }
+
+        // 3) download + verify (one automatic second round if the file turns out damaged)
+        string part = destFile + ".part", state = destFile + ".state";
+        for (int round = 0; round < 2; round++)
+        {
+            BigDl d = new BigDl();
+            d.Mirrors = ml.ToArray(); d.Total = total; d.Part = part; d.StateFile = state; d.Log = log; d.Progress = progress;
+            if (!d.Run()) return false;
+            if (th != null) th.Join(20000);
+            bool good = IsZip(part);
+            if (good && sha != null) good = string.Equals(Sha256(part), sha, StringComparison.OrdinalIgnoreCase);
+            if (good)
+            {
+                try { File.Delete(destFile); } catch { }
+                File.Move(part, destFile);
+                try { File.Delete(state); } catch { }
+                return true;
+            }
+            if (log != null) log("the downloaded file failed verification - downloading it again");
+            try { File.Delete(part); } catch { }
+            try { File.Delete(state); } catch { }
         }
         return false;
     }
@@ -238,13 +688,17 @@ class Installer
         string[] versions = new string[] { "33.4.11", "33.3.2", "32.3.3" };
         foreach (string v in versions)
         {
+            string vv = v;
             string f = "electron-v" + v + "-win32-x64.zip";
             string o = Path.Combine(tmp, f);
             string[] urls = new string[] {
                 "https://cdn.npmmirror.com/binaries/electron/v" + v + "/" + f,
                 "https://github.com/electron/electron/releases/download/v" + v + "/" + f,
-                "https://registry.npmmirror.com/-/binary/electron/v" + v + "/" + f };
-            if (Net.Download(urls, o, 50L * 1024 * 1024, true, delegate(double p) { Report("s_electron", Slice(0.0, 0.80, p)); }, Log)) { eZip = o; break; }
+                "https://registry.npmmirror.com/-/binary/electron/v" + v + "/" + f,
+                "https://repo.huaweicloud.com/electron/" + v + "/" + f };
+            // all mirrors work at the same time, in pieces, and the download resumes after a failure (see Net.DownloadBig)
+            if (Net.DownloadBig(urls, o, 50L * 1024 * 1024, delegate() { return Net.FetchSha(vv, f); },
+                delegate(double p, string det) { Report("s_electron", Slice(0.0, 0.80, p)); if (Net.OnDetail != null) Net.OnDetail(det); }, Log)) { eZip = o; break; }
         }
         if (eZip == null) throw new Exception(Strings.Get("noinet", Lang));
         Report("s_unpack", 0.80);
@@ -554,11 +1008,12 @@ class MainForm : Form
     Image logo;
     Panel p1, p2, p3;
     Label l1h, lLang, lTheme, l2h, l2s, l3h, status, pctLbl, errLbl;
-    RBtn rAr, rEn, rLight, rDark, rXmas, bNext, bBrowse, bInstall, bBack, bRetry, bClose, bX;
+    RBtn rAr, rEn, rLight, rDark, rXmas, bNext, bBrowse, bInstall, bBack, bRetry, bClose, bChange, bX;
     TextBox tbDir;
     RBar bar;
     Thread worker;
-    bool finished;
+    bool finished, failed;
+    string detail = "", lastDir;
     Dictionary<Control, int[]> place = new Dictionary<Control, int[]>();   // control -> { x, w } (LTR position inside its panel)
 
     public MainForm(string initLang, string initTheme, string installDir)
@@ -619,7 +1074,7 @@ class MainForm : Form
             }
         };
         bBack.Click += delegate { ShowPage(p1); };
-        bInstall.Click += delegate { StartWork(); };
+        bInstall.Click += delegate { StartWork(true); };
 
         // page 3: progress
         p3 = NewPanel(); l3h = Head(p3);
@@ -627,10 +1082,21 @@ class MainForm : Form
         bar = new RBar(pal); bar.SetBounds(36, 116, 526, 12); p3.Controls.Add(bar); place[bar] = new int[] { 36, 526 };
         pctLbl = Lbl(p3, 36, 136, 526, 24);
         errLbl = Lbl(p3, 36, 176, 526, 90);
-        bRetry = Btn(p3, 36, 276, 256, 46, true); bClose = Btn(p3, 306, 276, 256, 46, false);
-        bRetry.Visible = false; bClose.Visible = false;
-        bRetry.Click += delegate { bRetry.Visible = false; bClose.Visible = false; errLbl.Text = ""; StartWork(); };
+        bRetry = Btn(p3, 36, 276, 168, 46, true); bChange = Btn(p3, 214, 276, 168, 46, false); bClose = Btn(p3, 392, 276, 168, 46, false);
+        bRetry.Visible = false; bClose.Visible = false; bChange.Visible = false;
+        bRetry.Click += delegate { StartWork(false); };                 // same folder: continues the download where it stopped
         bClose.Click += delegate { Environment.Exit(1); };
+        bChange.Click += delegate
+        {
+            // cancel (if still downloading) and go back to the folder page to pick another place
+            Net.Cancel = true;
+            Thread w = worker;
+            if (w != null && w.IsAlive) w.Join(7000);
+            Net.Cancel = false;
+            failed = false;
+            tbDir.Text = dir;
+            ShowPage(p2);
+        };
 
         Controls.Add(p1); Controls.Add(p2); Controls.Add(p3);
         Apply();
@@ -671,7 +1137,7 @@ class MainForm : Form
         foreach (KeyValuePair<Control, int[]> kv in place) kv.Key.Left = rtl ? pw - kv.Value[0] - kv.Value[1] : kv.Value[0];
         bX.Left = rtl ? 18 : W - 18 - bX.Width;
         bX.RightToLeft = rt;
-        foreach (RBtn b in new RBtn[] { rAr, rEn, rLight, rDark, rXmas, bNext, bBrowse, bInstall, bBack, bRetry, bClose, bX }) b.RightToLeft = rt;
+        foreach (RBtn b in new RBtn[] { rAr, rEn, rLight, rDark, rXmas, bNext, bBrowse, bInstall, bBack, bRetry, bClose, bChange, bX }) b.RightToLeft = rt;
 
         Text = Strings.Get("title", lang);
         l1h.Text = Strings.Get("p1h", lang); lLang.Text = Strings.Get("lang", lang); lTheme.Text = Strings.Get("theme", lang);
@@ -681,7 +1147,7 @@ class MainForm : Form
         l2h.Text = Strings.Get("p2h", lang); l2s.Text = Strings.Get("p2s", lang);
         bBrowse.Text = Strings.Get("browse", lang); bBack.Text = Strings.Get("back", lang); bInstall.Text = Strings.Get("install", lang);
         l3h.Text = Strings.Get("p3h", lang);
-        bRetry.Text = Strings.Get("retry", lang); bClose.Text = Strings.Get("close", lang);
+        bRetry.Text = Strings.Get("retry", lang); bClose.Text = Strings.Get("close", lang); bChange.Text = Strings.Get(failed ? "change" : "cancel", lang);
 
         foreach (Label l in new Label[] { l1h, l2h, l3h }) l.ForeColor = pal.Txt;
         foreach (Label l in new Label[] { lLang, lTheme, l2s, pctLbl }) l.ForeColor = pal.Mut;
@@ -716,6 +1182,12 @@ class MainForm : Form
 
     void ShowPage(Panel p) { p1.Visible = p == p1; p2.Visible = p == p2; p3.Visible = p == p3; }
 
+    void ShowPct()
+    {
+        int v = bar.Value;
+        pctLbl.Text = (v / 10).ToString(CultureInfo.InvariantCulture) + "%" + (detail.Length > 0 ? "     " + detail : "");
+    }
+
     void SetStatus(string key, double frac)
     {
         BeginInvoke(new MethodInvoker(delegate
@@ -723,49 +1195,92 @@ class MainForm : Form
             status.Text = Strings.Get(key, lang);
             int v = (int)(frac * 1000); if (v < 0) v = 0; if (v > 1000) v = 1000;
             bar.Value = v;
-            pctLbl.Text = (v / 10) + "%";
+            ShowPct();
+            if (!failed) bChange.Visible = key == "s_electron";          // cancelling is possible only while the engine downloads
         }));
+    }
+
+    // page 3 buttons: while downloading one wide "cancel / change folder" button, after an error: retry · change folder · close
+    void SetPlace(Control c, int x, int w)
+    {
+        place[c] = new int[] { x, w };
+        c.Width = w;
+        c.Left = lang == "ar" ? (W - 2) - x - w : x;
+    }
+    void Layout3(bool error)
+    {
+        if (error) { SetPlace(bRetry, 36, 168); SetPlace(bChange, 214, 168); SetPlace(bClose, 392, 168); }
+        else SetPlace(bChange, 36, 526);
+        bRetry.Visible = error; bClose.Visible = error;
+        bChange.Text = Strings.Get(error ? "change" : "cancel", lang);
     }
 
     void Fail(string msg)
     {
         BeginInvoke(new MethodInvoker(delegate
         {
+            failed = true;
+            Layout3(true);
+            bChange.Visible = true;
+            errLbl.ForeColor = pal.Err;
             errLbl.Text = Strings.Get("err", lang) + ":\n" + msg;
-            bRetry.Visible = true; bClose.Visible = true;
         }));
     }
 
-    void StartWork()
+    // removes what a cancelled attempt left in a folder that is no longer wanted
+    static void DropPartial(string d)
     {
-        string chosen = tbDir.Text.Trim();
-        if (chosen.Length == 0) return;
-        try
+        try { string t = Path.Combine(d, "_download"); if (Directory.Exists(t)) Directory.Delete(t, true); } catch { }
+        try { if (Directory.Exists(d) && Directory.GetFileSystemEntries(d).Length == 0) Directory.Delete(d); } catch { }
+    }
+
+    // fromFolderPage = true: read the folder from the text box.  false (Retry): same folder as before, the download continues.
+    void StartWork(bool fromFolderPage)
+    {
+        Thread old = worker;
+        if (old != null && old.IsAlive) old.Join(3000);
+        if (fromFolderPage)
         {
-            chosen = Path.GetFullPath(chosen);
-            // if the folder already has other files (and is not a previous install), install into a "AxForge" subfolder
-            if (Directory.Exists(chosen) && Directory.GetFileSystemEntries(chosen).Length > 0 && !File.Exists(Path.Combine(chosen, Cfg.AppExe)))
-                chosen = Path.Combine(chosen, "AxForge");
+            string chosen = tbDir.Text.Trim();
+            if (chosen.Length == 0) return;
+            try
+            {
+                chosen = Path.GetFullPath(chosen);
+                // a folder that already holds other files (and is not a previous / interrupted install) gets an "AxForge" subfolder
+                if (Directory.Exists(chosen) && Directory.GetFileSystemEntries(chosen).Length > 0
+                    && !File.Exists(Path.Combine(chosen, Cfg.AppExe)) && !Directory.Exists(Path.Combine(chosen, "_download")))
+                    chosen = Path.Combine(chosen, "AxForge");
+            }
+            catch { MessageBox.Show(this, "Invalid folder", Text); return; }
+            if (lastDir != null && !string.Equals(lastDir, chosen, StringComparison.OrdinalIgnoreCase)) DropPartial(lastDir);
+            dir = chosen; lastDir = chosen;
         }
-        catch { MessageBox.Show(this, "Invalid folder", Text); return; }
-        dir = chosen;
+        failed = false; detail = ""; Net.Cancel = false;
+        Net.OnDetail = delegate(string s)
+        {
+            try { BeginInvoke(new MethodInvoker(delegate { detail = s ?? ""; ShowPct(); })); } catch { }
+        };
         ShowPage(p3);
+        Layout3(false); bChange.Visible = true;
+        errLbl.ForeColor = pal.Mut; errLbl.Text = Strings.Get("dest", lang) + ":\n" + dir;
         bar.Value = 0; status.Text = ""; pctLbl.Text = "";
+        string target = dir;
         worker = new Thread(delegate()
         {
             try
             {
                 Installer ins = new Installer();
                 ins.AllowEmbedded = true;
-                ins.Dir = dir; ins.Lang = lang; ins.Theme = theme;
+                ins.Dir = target; ins.Lang = lang; ins.Theme = theme;
                 ins.Log = delegate(string s) { };
                 ins.Report = delegate(string k, double f) { SetStatus(k, f); };
                 ins.Install();
                 finished = true;
                 Thread.Sleep(600);
-                Launcher.StartApp(dir);
+                Launcher.StartApp(target);
                 Environment.Exit(0);
             }
+            catch (CancelledException) { }
             catch (Exception ex) { Fail(ex.Message); }
         });
         worker.IsBackground = true;

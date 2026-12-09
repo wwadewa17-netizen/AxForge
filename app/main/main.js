@@ -153,8 +153,8 @@ handle('clipboard:write', (text) => { clipboard.writeText(String(text || '')); r
 updater.register(handle, () => win);          // update:check · update:run (+ event update:progress) — see main/updater.js
 handle('app:info', () => ({ version: updater.APP_VERSION, releaseDate: updater.APP_DATE, electron: process.versions.electron, chrome: process.versions.chrome, platform: process.platform, voicePort: VOICE_PORT }));
 
-// Voice: the shared server address (from GitHub) + a built-in server that only starts if the app really needs it (no shared server reachable).
-handle('voice:config', async () => ({ remote: await updater.voiceServerUrl().catch(() => ''), ips: lanIps(), port: VOICE_PORT }));
+// Voice: optional shared-server address / broker list / ICE servers (from GitHub) + a built-in LAN server that only starts if nothing else is reachable. The default serverless mode lives in renderer/js/p2p.js.
+handle('voice:config', async () => { const r = await updater.voiceRemote().catch(() => ({})); return { remote: r.url || '', brokers: r.brokers || null, ice: r.ice || null, ips: lanIps(), port: VOICE_PORT }; });
 handle('voice:host', async () => ({ ok: await startVoiceServer(), ips: lanIps(), port: VOICE_PORT }));
 
 app.on('second-instance', () => showWindow());

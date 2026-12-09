@@ -1,0 +1,13 @@
+# AxForge shared voice server on Cloudflare Workers (free plan, no credit card, never sleeps)
+name = "axforge-voice"
+main = "worker.js"
+compatibility_date = "2025-06-01"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "VoiceLobby"
+
+# the free plan only allows SQLite-backed Durable Objects
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VoiceLobby"]

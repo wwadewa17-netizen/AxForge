@@ -5,25 +5,23 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "1.2.0",
+  "version": "1.3",
   "releaseDate": "2026-12-09",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 1.2.0",
-      "الصوتية: خادم مشترك يظهر فيه نفس الغرف لكل اللاعبين (عنوانه يُقرأ من GitHub تلقائياً)، وإن لم يتوفر يعمل خادم محلي داخل البرنامج",
-      "جودة صوت أعلى: Opus مضبوط للكلام مع تصحيح الأخطاء، إلغاء ضوضاء وصدى، وإعادة ربط تلقائية عند ضعف الشبكة أو انقطاعها",
-      "مؤشر جودة الاتصال لكل لاعب (زمن الاستجابة وفقد الحزم)، والعودة التلقائية للغرفة إذا انقطع الخادم لحظياً",
-      "صور احترافية لكل لعبة في صفحة الصوتية من Steam و Epic Games، وغلاف ملوّن أنيق للألعاب غير الموجودة فيهما",
-      "تقليل الملفات: ملف واحد AxForge.cmd بقائمة (بناء · نشر · فحص) بدل ثلاثة ملفات"
+      "الإصدار 1.2",
+      "الصوتية: صارت تعمل مجانًا للأبد ولكل الناس بدون أي خادم ولا إعداد — لما يتكلم طرف يسمعه الطرف الثاني مباشرة. الغرف والقوائم والعدّادات تظهر للجميع تلقائيًا، والصوت يمرّ مباشرة بين اللاعبين (مشفّر)",
+      "الصوتية: الاتصال يستخدم عدة وسطاء عامّين مجانيين بنفس الوقت، فلو توقف واحد يكمل الباقي. والغرف الخاصة بكود صارت إشاراتها مشفّرة",
+      "السيتب: تحميل المحرك (Electron) أسرع بكثير — يُحمَّل على أجزاء من عدة خوادم في نفس الوقت، يكمل من حيث توقف بعد أي انقطاع، ويتحقق من سلامة الملف قبل التثبيت",
+      "السيتب: زر «إلغاء وتغيير المجلد» أثناء التحميل وزر «تغيير المجلد» عند الخطأ، وعرض مسار التثبيت وحجم التحميل والسرعة، وإصلاح تكرار مجلد AxForge داخل AxForge عند إعادة المحاولة"
     ],
     "en": [
-      "Version 1.2.0",
-      "Voice: one shared server so everybody sees the same rooms (its address is read from GitHub automatically); if none is reachable a built-in local server starts",
-      "Better sound: Opus tuned for speech with error correction, noise + echo suppression, automatic reconnect on weak or dropped links",
-      "Link quality indicator per player (latency and packet loss) and automatic return to the room after a brief server drop",
-      "Professional artwork for every game on the Voice page from Steam and Epic Games, and a tidy coloured cover for games that are on neither",
-      "Fewer files: a single AxForge.cmd menu (build · publish · check) instead of three"
+      "Version 1.2",
+      "Voice: now works for everyone, free forever, with no server and no setup - when one person talks the other hears them directly. Rooms, lists and counters appear for everybody automatically, and the audio goes straight between players (encrypted)",
+      "Voice: connects through several free public brokers at once, so if one stops the others carry on. Signaling in private (code) rooms is now encrypted",
+      "Setup: much faster engine (Electron) download - fetched in pieces from several servers at once, resumes where it stopped after any drop, and the file is verified before installing",
+      "Setup: \"Cancel and change folder\" button while downloading and \"Change folder\" after an error, install path / size / speed shown, and fixed the AxForge folder being nested inside AxForge on Retry"
     ]
   }
 }

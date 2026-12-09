@@ -13,7 +13,7 @@ const http = require('http');
 const crypto = require('crypto');
 const { WebSocketServer } = require('./vendor/ws');
 
-const VERSION = '1.2.0';
+const VERSION = '1.2';
 const PORT = +process.env.PORT || 8787;
 const MAX_PER_IP = +process.env.MAX_PER_IP || 12;
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
