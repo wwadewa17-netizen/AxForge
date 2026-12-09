@@ -6,14 +6,15 @@ const http = require('./http');
 const epic = require('./epic');
 const updater = require('./updater');
 const newgames = require('./newgames');
+const content = require('./content');
 const os = require('os');
 
 const DEV = process.argv.includes('--dev');
 const ICON = path.join(__dirname, '..', 'build', 'icon.png');
 const OVERLAY = {
-  dark: { color: '#0b1020', symbolColor: '#cfd6f2', height: 44 },
-  light: { color: '#eef1fa', symbolColor: '#26304f', height: 44 },
-  xmas: { color: '#0a1a12', symbolColor: '#ffe9c2', height: 44 }
+  dark: { color: '#070b14', symbolColor: '#cfd6f2', height: 44 },
+  light: { color: '#f2f4fb', symbolColor: '#26304f', height: 44 },
+  xmas: { color: '#07150f', symbolColor: '#ffe9c2', height: 44 }
 };
 const BG = { dark: '#070b14', light: '#f3f5fb', xmas: '#07150f' };
 const themeOf = (v) => (v === 'light' || v === 'xmas' ? v : 'dark');
@@ -159,6 +160,7 @@ handle('win:titlebar', (color, symbolColor) => {
   try { win.setTitleBarOverlay({ color: c, symbolColor: sc, height: 44 }); win.setBackgroundColor(c); settings.set({ tbOverlay: { color: c, symbolColor: sc } }); } catch (e) { return false; }
   return true;
 });
+handle('content:get', () => content.get());
 handle('net:request', (req) => http.request(req));
 handle('epic:search', (vars) => epic.search(vars));
 handle('epic:free', (force) => epic.freeGames(!!force));
@@ -189,7 +191,7 @@ handle('voice:config', async () => { const r = await updater.voiceRemote().catch
 handle('voice:host', async () => ({ ok: await startVoiceServer(), ips: lanIps(), port: VOICE_PORT }));
 
 app.on('second-instance', () => showWindow());
-app.on('before-quit', () => { quitting = true; updater.stop(); newgames.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
+app.on('before-quit', () => { quitting = true; updater.stop(); newgames.stop(); content.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
 app.on('window-all-closed', () => { if (!settings.get().closeToTray || quitting) app.quit(); });
 app.on('activate', () => { if (!win) createWindow(); });
 
@@ -220,4 +222,5 @@ app.whenReady().then(() => {
   createTray();
   epic.startScheduler(() => showWindow('epic'));
   newgames.start(() => showWindow('games'));
+  content.start((c) => { try { if (win && !win.isDestroyed()) win.webContents.send('content:changed', c); } catch (e) { /* ignore */ } });
 });

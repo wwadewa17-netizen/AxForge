@@ -5,23 +5,23 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "2.1",
+  "version": "2.2",
   "releaseDate": "2026-12-10",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 2.1",
-      "صفحة الصوت: دمج ألعاب Steam و Epic Games في قائمة واحدة مع شارة المتجر على كل لعبة",
-      "صور الألعاب بجودة أعلى بكثير (بوسترات 1200×1800 بدل الصور العريضة المكبّرة) وبنسبة 2:3 بدون قص أو تمطيط",
-      "إصلاح شريط العنوان: أزرار التصغير والتكبير والإغلاق صارت بنفس لون الموقع في كل الثيمات والألوان المخصصة",
-      "حذف شريط البحث من أعلى الصفحة؛ البحث صار داخل صفحة الألعاب (Ctrl K)"
+      "الإصدار 2.2",
+      "صفحة الصوت: 30 لعبة مشهورة ومطلوبة من Steam و Epic Games في قائمة واحدة بصور عالية الجودة",
+      "حذف زر «إعدادات الصوت» من صفحة الصوت",
+      "قائمة الألعاب والنصوص صارت تتحدث تلقائيًا من GitHub بدون تحديث البرنامج (ملف app/content.json)",
+      "إصلاح لون خلفية أزرار النافذة (تصغير/تكبير/إغلاق) لتطابق لون الموقع دائمًا"
     ],
     "en": [
-      "Version 2.1",
-      "Voice page: Steam and Epic Games are merged into one list, with a store badge on every game",
-      "Much sharper game pictures (1200×1800 posters instead of stretched wide images) in a 2:3 card with no cropping",
-      "Title bar fixed: the minimise / maximise / close buttons now match the site colour in every theme and custom tint",
-      "Search bar removed from the top of the window; search now lives inside the Games page (Ctrl K)"
+      "Version 2.2",
+      "Voice page: 30 popular, in-demand games from Steam and Epic Games in one list, with high-quality pictures",
+      "Removed the “Voice settings” button from the Voice page",
+      "The game list and texts now refresh automatically from GitHub with no app update (app/content.json)",
+      "Window buttons (minimise / maximise / close) background now always matches the site colour"
     ]
   }
 }

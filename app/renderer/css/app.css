@@ -9,10 +9,10 @@
   --glow1:rgba(var(--accrgb),.20);--glow2:rgba(34,211,238,.12);
   --ska:#101a30;--skb:#18253f;--r:18px;--shadow:0 30px 80px rgba(0,0,0,.6);
   --cardsh:0 20px 50px rgba(0,0,0,.55),0 0 0 1px rgba(var(--accrgb),.45),0 0 34px rgba(var(--accrgb),.22);
-  --accrgb:124,108,255;--rail:88px;--tb:44px;--tbc:#0b1020;
+  --accrgb:124,108,255;--rail:88px;--tb:44px;--tbc:#070b14;
 }
 [data-theme=light]{
-  --accrgb:91,75,255;--tbc:#eef1fa;
+  --accrgb:91,75,255;--tbc:#f2f4fb;
   --bg:#f2f4fb;--bg2:#e9edf8;--panel:#ffffff;--panel2:#f7f8fe;--elev:#eef1fb;
   --line:rgba(40,52,110,.10);--line2:rgba(40,52,110,.18);--hov:rgba(60,70,180,.07);
   --txt:#141a33;--mut:#5d6a8d;
@@ -350,7 +350,7 @@ input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;b
    CHRISTMAS THEME
    ==================================================================== */
 [data-theme=xmas]{
-  --tbc:#0a1a12;
+  --tbc:#07150f;
   --bg:#07150f;--bg2:#0a1c14;--panel:#0e2118;--panel2:#12291e;--elev:#183626;
   --line:rgba(255,225,170,.11);--line2:rgba(255,225,170,.22);--hov:rgba(255,225,170,.08);
   --txt:#fff6e8;--mut:#a9c7b4;

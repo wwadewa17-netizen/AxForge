@@ -70,7 +70,7 @@ function applyBg(){
   else{
     const L=theme==='light', hs=(s,l,a)=>a===undefined?`hsl(${h},${s}%,${l}%)`:`hsla(${h},${s}%,${l}%,${a})`;
     const m={
-      '--tbc':L?hs(60,95):hs(50,8), '--bg':L?hs(70,94):hs(55,6), '--bg2':L?hs(65,90):hs(50,9), '--panel':L?hs(70,98):hs(45,11),
+      '--tbc':L?hs(70,94):hs(55,6), '--bg':L?hs(70,94):hs(55,6), '--bg2':L?hs(65,90):hs(50,9), '--panel':L?hs(70,98):hs(45,11),
       '--panel2':L?hs(70,96):hs(42,13), '--elev':L?hs(60,93):hs(40,17),
       '--splash':L?hs(70,95):hs(55,5), '--glass':L?hs(70,96,.78):hs(55,6,.72), '--scrim':L?hs(50,20,.42):hs(60,4,.68),
       '--ska':L?hs(55,89):hs(45,13), '--skb':L?hs(65,95):hs(42,18),
@@ -83,6 +83,13 @@ function applyBg(){
   const r=$('#bgHue'); if(r) r.value=(h===null||h===undefined)?0:h;
 }
 function setBgHue(h){ SET.bgHue=h; saveSet({bgHue:h}); applyBg(); syncOverlay(); }
+/* text overrides from content.json (GitHub): only keys that already exist, plain text */
+function applyRemoteStrings(st){
+  let changed=false;
+  ['ar','en'].forEach(l=>{ const o=st&&st[l]; if(!o||!I18N[l]) return; Object.keys(o).forEach(k=>{ if(k in I18N[l]&&I18N[l][k]!==o[k]){ I18N[l][k]=o[k]; changed=true; } }); });
+  if(changed){ try{ applyLang(); }catch(e){} }
+}
+window.applyRemoteStrings=applyRemoteStrings;
 function applyLang(){ try{ syncSetNav(); }catch(e){}
   const h=document.documentElement; h.lang=lang; h.dir=lang==='ar'?'rtl':'ltr'; document.title=t('title');
   applyStatic(); $$('#optLang .opt,#qLang button').forEach(b=>b.classList.toggle('on',b.dataset.lg===lang));
@@ -1020,6 +1027,7 @@ async function boot(){
   lang=I18N[SET.lang]?SET.lang:'ar'; theme=(SET.theme==='light'||SET.theme==='xmas')?SET.theme:'dark';
   SFX.configure(SET.sound); SFX.bind(document);
   const set=(p,x)=>{ $('#bar').style.width=p+'%'; $('#stat').textContent=t(x); };
+  window.addEventListener('focus',syncOverlay); setTimeout(syncOverlay,600);
   paintIcons(); applyTheme(); applyLang(); buildGenres(); bind(); try{ AXA.init({get:()=>SET,save:saveSet}); }catch(e){ console.warn(e); } try{ VOICE.init(); }catch(e){ console.warn(e); } try{ AXUI.init(); }catch(e){ console.warn(e); } syncSettingsUI();
   try{ const i=await gv.info(); $('#aboutVer').textContent='AxForge v'+i.version+' · Electron '+i.electron+' · Chromium '+i.chrome; $('#railVer').textContent='v'+i.version; syncSetNav(); }catch(e){}
   initUpdater();
