@@ -271,10 +271,10 @@ const VOICE=(()=>{
       case 'rooms': if(m.game===ui.game){ rooms=m.rooms||[]; if(ui.mode==='game') renderRooms(); } break;
       case 'joined': busy=null; closeModal(); enterRoom(m); break;
       case 'kicked': if(room){ teardownCall(); ui.mode='game'; if(ui.game) send({t:'watch',game:ui.game}); renderMain(); toast(m.code==='room_full'?t('v_e_room_full'):t('v_kicked'),'bad'); } break;
-      case 'peer-joined': if(room&&m.peer){ const p=makePeer(m.peer,!!m.init); toast(t('v_j',{n:p.name}),'',false); SFX.play('on'); CHAT.sys('join',p.name); renderCall(); } break;
+      case 'peer-joined': if(room&&m.peer){ const p=makePeer(m.peer,!!m.init); toast(t('v_j',{n:p.name}),'',false); SFX.play('on'); renderCall(); } break;
       case 'peer-left': {
         const p=peers.get(m.id); if(!p) break;
-        toast(t('v_l',{n:p.name}),'',false); SFX.play('off'); CHAT.sys('left',p.name); dropPeer(m.id);
+        toast(t('v_l',{n:p.name}),'',false); SFX.play('off'); dropPeer(m.id);
         if(room&&m.owner) room.owner=m.owner;
         renderCall(); break; }
       case 'peer-state': { const p=peers.get(m.id); if(p){ p.state=m.state||{}; renderCall(); } break; }
@@ -373,25 +373,29 @@ const VOICE=(()=>{
   function toggleDeafen(){
     if(local.deafened){ local.deafened=false; local.muted=local.wasMuted; }
     else { local.wasMuted=local.muted; local.deafened=true; local.muted=true; }
-    SFX.play(local.deafened?'off':'on'); applyMute();
+    SFX.play(local.deafened?'off':'on'); applyMute(); SHARE.setDeaf(local.deafened);
   }
 
   /* ================= peers (WebRTC mesh, "perfect negotiation": both sides may renegotiate without clashing) ================= */
   function makePeer(info,initiator){
     const old=peers.get(info.id); if(old) closePeer(old);
     const p={id:info.id,name:info.name||'?',state:info.state||{},initiator,polite:!initiator,conn:'wait',vol:AXA.peerPct(info.name||'?')/100,pending:[],audio:null,sender:null,receiver:null,
-             makingOffer:false,ignoreOffer:false,tries:0,dt:null,ping:null,loss:0,q:0,relay:false,lastLost:0,lastRcv:0};
+             shareTrs:[],makingOffer:false,ignoreOffer:false,tries:0,dt:null,ping:null,loss:0,q:0,relay:false,lastLost:0,lastRcv:0};
     const pc=p.pc=new RTCPeerConnection({iceServers:ICE,bundlePolicy:'max-bundle',iceCandidatePoolSize:2});
-    CHAT.listen(p); if(initiator) CHAT.attach(p);          // Pro Chat: text messages ride a WebRTC data channel next to the voice
     const track=sendTrack();
     if(initiator){                                    // the answering side gets its transceiver from the incoming offer (see onSignal)
       const tr=track?pc.addTransceiver(track,{direction:'sendrecv'}):pc.addTransceiver('audio',{direction:'sendrecv'});
       p.sender=tr.sender;
+      if(SHARE.active()) addShare(p);                 // I am already sharing my screen: the newcomer gets it in the very first offer
     }
     pc.onnegotiationneeded=()=>makeOffer(p);
     pc.onicecandidate=e=>{ if(e.candidate) send({t:'signal',to:p.id,data:{c:e.candidate}}); };
     pc.ontrack=e=>{
-      const stream=(e.streams&&e.streams[0])||new MediaStream([e.track]);
+      if(e.streams&&e.streams[0]){                    // a track that carries a stream = the other person's shared screen (the microphone travels without a stream)
+        SHARE.remoteOn(p.id,p.name,e.streams[0]);
+        return;
+      }
+      const stream=new MediaStream([e.track]);
       p.receiver=e.receiver;
       if(!p.audio&&!p.web){
         p.vol=AXA.peerPct(p.name)/100;
@@ -429,6 +433,37 @@ const VOICE=(()=>{
     }catch(e){ if(p.conn!=='ok') p.conn='bad'; }
     finally{ p.makingOffer=false; }
   }
+  /* ---- screen share over the same connections: every member of the room receives my screen (and its sound, if I chose to share it) ---- */
+  function shareBitrate(){ const n=Math.max(1,peers.size); return Math.round(Math.max(900000,Math.min(3000000,7000000/n))); }
+  function addShare(p){
+    const ms=SHARE.stream(); if(!ms||!p||p.shareTrs.length) return;
+    try{
+      ms.getTracks().forEach(tr=>{
+        const x=p.pc.addTransceiver(tr,{direction:'sendonly',streams:[ms]});       // its own transceivers: the microphone one is never touched
+        p.shareTrs.push(x);
+      });
+      tuneShare(p); setTimeout(()=>tuneShare(p),1200); setTimeout(()=>tuneShare(p),4000);
+    }catch(e){}
+  }
+  function tuneShare(p){
+    p.shareTrs.forEach(x=>{
+      try{
+        if(!x.sender||!x.sender.track||x.sender.track.kind!=='video') return;
+        const prm=x.sender.getParameters(); if(!prm.encodings||!prm.encodings.length) prm.encodings=[{}];
+        prm.encodings[0].maxBitrate=shareBitrate(); prm.encodings[0].maxFramerate=30;
+        prm.degradationPreference='maintain-framerate';
+        x.sender.setParameters(prm).catch(()=>{});
+      }catch(e){}
+    });
+  }
+  function removeShare(p){
+    if(!p.shareTrs.length) return;
+    p.shareTrs.splice(0).forEach(x=>{ try{ x.stop(); }catch(e){ try{ p.pc.removeTrack(x.sender); }catch(err){} } });
+    send({t:'signal',to:p.id,data:{share:{on:false}}});
+  }
+  function shareAll(){ peers.forEach(p=>{ if(p.initiator||p.sender) addShare(p); }); renderCall(); }
+  function unshareAll(){ peers.forEach(removeShare); renderCall(); }
+
   function restartPeer(p){
     if(!peers.has(p.id)) return;
     if(p.tries>=4){ p.conn='bad'; renderCall(); return; }
@@ -438,7 +473,7 @@ const VOICE=(()=>{
   }
   async function onSignal(from,data){
     const p=peers.get(from); if(!p||!data) return;
-    if(data.chat){ CHAT.onSignal(from,data.chat); return; }     // chat message relayed through signalling (data channel not open yet)
+    if(data.share){ if(data.share.on===false) SHARE.remoteOff(from); return; }     // the other side stopped sharing
     const pc=p.pc;
     try{
       if(data.desc){
@@ -456,6 +491,7 @@ const VOICE=(()=>{
           const ans=await pc.createAnswer();
           await pc.setLocalDescription({type:'answer',sdp:tuneSdp(ans.sdp)});
           send({t:'signal',to:from,data:{desc:pc.localDescription}});
+          if(SHARE.active()&&!p.shareTrs.length) addShare(p);     // I was already sharing when this person arrived: add the screen now that the first answer is out
         }
       } else if(data.c){
         if(pc.remoteDescription) await pc.addIceCandidate(data.c).catch(()=>{}); else p.pending.push(data.c);
@@ -467,7 +503,7 @@ const VOICE=(()=>{
     try{ p.pc.onconnectionstatechange=p.pc.oniceconnectionstatechange=p.pc.onnegotiationneeded=null; p.pc.close(); }catch(e){}
     if(p.audio){ try{ p.audio.pause(); p.audio.srcObject=null; p.audio.remove(); }catch(e){} p.audio=null; }
     if(p.web){ AXA.detachPeer(p.id); p.web=false; }
-    spk.delete(p.id);
+    spk.delete(p.id); SHARE.remoteOff(p.id);
   }
   function dropPeer(id){ const p=peers.get(id); if(p){ closePeer(p); peers.delete(id); } }
 
@@ -510,7 +546,7 @@ const VOICE=(()=>{
   }
   function enterRoom(m){
     teardownCall(true);                               // keep the mic we just opened for this room
-    CHAT.reset(); room=m.room; myId=m.you; ui.t0=Date.now(); ui.mode='call'; ui.game=room.game;
+    room=m.room; myId=m.you; ui.t0=Date.now(); ui.mode='call'; ui.game=room.game;
     local.muted=false; local.deafened=false; local.wasMuted=false;
     (m.peers||[]).forEach(p=>makePeer(p,true));
     send({t:'state',state:{muted:false,deafened:false,noMic:local.noMic}});
@@ -522,7 +558,7 @@ const VOICE=(()=>{
   function teardownCall(keepMic){
     [...peers.keys()].forEach(dropPeer); peers.clear();
     clearInterval(clockT); clearInterval(speakT); clearInterval(statT); clockT=speakT=statT=null; spk.clear();
-    room=null; CHAT.reset(); SHARE.stop(true); local.muted=local.deafened=false;
+    room=null; SHARE.stop(true); SHARE.reset(); local.muted=local.deafened=false;
     if(!keepMic){ releaseMic(); local.noMic=false; }
     renderBar(); setBadge();
   }
@@ -656,9 +692,9 @@ const VOICE=(()=>{
       +'<div><b>'+esc(room.name)+'</b><small>'+esc(gName(g))+' · '+esc(room.code?t('v_private'):t('v_public'))+'</small></div></div>'
       +'<div class="vc-right"><span class="vc-ping" id="vcPing"></span><span class="vc-clock" id="vcClock">00:00</span>'
       +(room.code?'<button class="btn ghost sm" data-act="copy">'+ic('copy')+'<span>'+esc(t('v_room_code'))+': '+esc(room.code)+'</span></button>':'')+'</div></div>'
-      +'<div class="vc-body"><div class="vc-stage"><div class="vc-tiles" id="vcTiles"></div>'
-      +'<div class="vc-ctl" id="vcCtl"></div></div><aside class="vchat hidden" id="vChat"></aside></div></div>';
-    renderCall(true); tickClock(); renderPing(); artKick(el); CHAT.afterBuild();
+      +'<div class="vc-body"><div class="vc-stage"><div class="vc-share hidden" id="vcShare"></div><div class="vc-tiles" id="vcTiles"></div>'
+      +'<div class="vc-ctl" id="vcCtl"></div></div></div></div>';
+    renderCall(true); tickClock(); renderPing(); artKick(el); SHARE.mount();
   }
   function members(){
     const me={id:'me',name:myName(),state:{muted:local.muted,deafened:local.deafened,noMic:local.noMic},me:true,owner:room.owner===myId};
@@ -679,6 +715,7 @@ const VOICE=(()=>{
         :'<span class="vt-q q'+(m.q||0)+'" title="'+esc(m.tip)+'"><i></i><i></i><i></i></span><span class="vt-rl'+(m.relay?'':' hidden')+'" title="'+esc(t('v_relay'))+'">'+esc(t('v_relay'))+'</span>'));
       return '<div class="vt'+(muted?' muted':'')+(speaking?' speaking':'')+'" data-k="'+(m.me?'me':esc(m.id))+'">'
         +'<div class="vt-ic">'+(deaf?'<i class="bad" title="'+esc(t('v_deaf_on'))+'">'+ic('deaf')+'</i>':(muted?'<i class="bad" title="'+esc(m.state.noMic?t('v_nomic'):t('v_mic_off'))+'">'+ic('micoff')+'</i>':''))+'</div>'
+        +(SHARE.has(m.me?'me':m.id)?'<span class="vt-live"><i></i>'+esc(t('sh_badge'))+'</span>':'')
         +(iOwn&&!m.me?'<div class="vt-acts"><button class="bad" data-kick="'+esc(m.id)+'" title="'+esc(t('v_kick'))+'">'+ic('close')+'</button></div>':'')
         +'<div class="vt-av" style="--h:'+hueOf(m.name)+'"><span>'+esc(initials(m.name))+'</span><i class="vt-ring"></i></div>'
         +'<div class="vt-name">'+(m.owner?'<span class="crown" title="'+esc(t('v_owner'))+'">'+ic('crown')+'</span>':'')+esc(m.name)+(m.me?' <small>('+esc(t('v_you'))+')</small>':'')+'</div>'
@@ -688,8 +725,8 @@ const VOICE=(()=>{
     }).join('');
     ctl.innerHTML='<button class="vcb'+(local.muted?' off':'')+'" data-act="mute">'+ic(local.muted?'micoff':'mic')+'<span>'+esc(local.muted?t('v_unmute'):t('v_mute'))+'</span></button>'
       +'<button class="vcb'+(local.deafened?' off':'')+'" data-act="deaf">'+ic(local.deafened?'deaf':'headset')+'<span>'+esc(local.deafened?t('v_undeafen'):t('v_deafen'))+'</span></button>'
+      +'<button class="vcb share'+(SHARE.active()?' on':'')+'" data-act="share" title="'+esc(t(SHARE.active()?'v_share_stop':'v_share'))+'">'+ic('screen')+'<span>'+esc(t(SHARE.active()?'v_share_stop':'v_share'))+'</span></button>'
       +'<button class="vcb leave" data-act="leave">'+ic('phoneoff')+'<span>'+esc(t('v_leave'))+'</span></button>';
-    CHAT.badge();
   }
 
   /* ---- mini bar (visible while you are in a room and browsing other pages) ---- */
@@ -700,9 +737,8 @@ const VOICE=(()=>{
     if(!show){ b.innerHTML=''; return; }
     b.innerHTML='<button class="vb-t" data-act="open"><b>'+esc(room.name)+'</b><small id="vbSub"></small></button>'
       +'<button class="vbb'+(local.muted?' off':'')+'" data-act="mute" title="'+esc(local.muted?t('v_unmute'):t('v_mute'))+'">'+ic(local.muted?'micoff':'mic')+'</button>'
-      +'<button class="vbb chat" data-act="chatbar" title="'+esc(t('chat_title'))+'">'+ic('chat')+'<b class="cm-badge hidden" data-chatbadge></b></button>'
+      +'<button class="vbb share'+(SHARE.active()?' on':'')+'" data-act="share" title="'+esc(t(SHARE.active()?'v_share_stop':'v_share'))+'">'+ic('screen')+'</button>'
       +'<button class="vbb leave" data-act="leave" title="'+esc(t('v_leave'))+'">'+ic('phoneoff')+'</button>';
-    CHAT.badge();
     tickClock();
   }
 
@@ -835,22 +871,21 @@ const VOICE=(()=>{
     else if(a==='deaf') toggleDeafen();
     else if(a==='leave') leave();
     else if(a==='open') showView('voice');
-    else if(a==='chat') CHAT.toggle();
-    else if(a==='chatbar'){ showView('voice'); CHAT.setOpen(true); }
+    else if(a==='share'){ if(room) SHARE.toggle(); }
     else if(a==='copy'&&room&&room.code){ try{ gv.copy(room.code); }catch(e){} toast(t('v_copied'),'ok'); }
   }
 
   /* ================= public API (called by app.js) ================= */
   function init(){
-    CHAT.init({share:()=>SHARE.toggle(),sharing:()=>SHARE.active(),me:myName,id:()=>myId,room:()=>room,peers:()=>[...peers.values()],cfg,setCfg,relay:(to,o)=>send({t:'signal',to,data:{chat:o}})});
-    SHARE.init({open:openModal,close:closeModal,inRoom:()=>!!room});
+    SHARE.init({open:openModal,close:closeModal,inRoom:()=>!!room,name:id=>id==='me'?myName():((peers.get(id)||{}).name||'?'),sink:applySink,
+      onStart:()=>shareAll(),onStop:()=>unshareAll(),changed:()=>renderCall()});
     bind(); renderMain();
   }
   function onView(v){
     if(v==='voice'&&!started){ started=true; connect(); }
     if(v==='voice'&&ui.mode==='game'&&wsOpen()) send({t:'watch',game:ui.game});
     renderBar();
-    if(v==='voice'){ renderMain(); if(room&&CHAT.isOpen()) CHAT.setOpen(true); }
+    if(v==='voice') renderMain();
   }
   function rerender(){ const l=$('#vLobby'); if(l) l.dataset.lang=''; renderMain(); }
   function setPeerVolume(id,v){

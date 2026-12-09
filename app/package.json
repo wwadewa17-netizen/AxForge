@@ -5,19 +5,21 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "1.6",
+  "version": "1.7",
   "releaseDate": "2026-12-09",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 1.6",
-      "الإعدادات ← التطبيق: زر جديد «تجربة الإشعار» عند الإشعارات يرسل إشعار ويندوز تجريبي فورًا للتأكد أن الإشعارات تعمل",
-      "إعدادات الصوت صارت بسيطة: اختيار المايك والسماعة، مستوى صوتك ومستوى صوت الناس، وزرّين لتجربة المايك (تسجّل 4 ثواني وتسمعها) وتجربة السماعة"
+      "الإصدار 1.7",
+      "مشاركة الشاشة صارت تظهر لجميع من في الغرفة: زر «مشاركة الشاشة» في شريط التحكم، والكل يشاهد البث مباشرة (حتى من ينضم بعد بدء المشاركة) مع ملء الشاشة وتحكم بالصوت وإخفاء/إظهار",
+      "تم حذف الدردشة الكتابية من كل مكان — التواصل صوتي فقط",
+      "ترتيب أنظف لشاشة الغرفة: أثناء المشاركة تصغر بطاقات الأشخاص وتظهر علامة «مباشر» عند من يشارك"
     ],
     "en": [
-      "Version 1.6",
-      "Settings -> App: a new \"Send test\" button next to notifications sends a test Windows notification instantly to check that notifications work",
-      "Audio settings are now simple: pick microphone and speakers, your volume and others' volume, plus two buttons to test the microphone (records 4 seconds and plays it back) and the speakers"
+      "Version 1.7",
+      "Screen sharing now reaches everyone in the room: a \"Share screen\" button in the control bar, everyone watches live (even people who join after it started) with full screen, volume control and hide/show",
+      "Text chat has been removed everywhere — communication is voice only",
+      "Cleaner room screen: while someone shares, the people cards shrink and a LIVE badge marks who is sharing"
     ]
   }
 }

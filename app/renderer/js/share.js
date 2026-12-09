@@ -1,15 +1,21 @@
 'use strict';
-/* Screen share (step 1): pick a screen/window -> a floating preview box that only YOU see, with a button to mute / unmute the shared sound.
-   Nothing is sent to other players yet. Main process side: main/main.js (share:sources, share:pick, setDisplayMediaRequestHandler). */
+/* AxForge — screen sharing (1.7): the sharer picks a screen / window, the stream is sent over the same WebRTC links as the voice
+   to EVERYONE in the room, and every member sees it in a viewer panel above the tiles (fullscreen, volume, hide, switch between sharers).
+   Wiring (voice.js):  SHARE.init(ctx)  ·  SHARE.mount()  ·  SHARE.remoteOn(id,name,stream)  ·  SHARE.remoteOff(id)  ·  SHARE.setDeaf(bool)  ·  SHARE.reset()
+   ctx = { open, close, inRoom, name(id), onStart(stream), onStop(), sink(el), changed() }
+   Main-process side: main/main.js (share:sources, share:pick, setDisplayMediaRequestHandler).                                                    */
 const SHARE=(()=>{
   const $=s=>document.querySelector(s);
-  let ctx=null, stream=null, aTrack=null, box=null, busy=false;
+  let ctx=null, stream=null, aTrack=null, busy=false, deaf=false;
+  const views=new Map();                       // key ('me' or a peer id) -> {key,name,stream,local,video,vol,muted}
+  let sel=null, hidden=false;
 
-  function init(c){ ctx=c; window.addEventListener('resize',()=>clamp()); }
+  function init(c){ ctx=c; }
+  const changed=()=>{ try{ ctx&&ctx.changed&&ctx.changed(); }catch(e){} };      // the room tiles show a LIVE badge on whoever is sharing
   const active=()=>!!stream;
+  const mediaStream=()=>stream;
+  const has=k=>views.has(k);
   const toggle=()=>{ if(stream) stop(); else start(); };
-
-  function mark(){ document.querySelectorAll('[data-cact="share"]').forEach(b=>b.classList.toggle('on',!!stream)); }
 
   /* ---------- 1) pick what to share ---------- */
   async function start(){
@@ -24,82 +30,153 @@ const SHARE=(()=>{
     ctx.open('<h3>'+ic('screen')+esc(t('sh_title'))+'</h3><p class="vm-p">'+esc(t('sh_pick'))+'</p>'
       +(screens.length?'<div class="sh-sec">'+esc(t('sh_screens'))+'</div><div class="sh-grid">'+screens.map(card).join('')+'</div>':'')
       +(wins.length?'<div class="sh-sec">'+esc(t('sh_windows'))+'</div><div class="sh-grid">'+wins.map(card).join('')+'</div>':'')
+      +'<label class="sh-opt"><input type="checkbox" id="shAudChk"><span><b>'+esc(t('sh_aud_chk'))+'</b><small>'+esc(t('sh_aud_hint'))+'</small></span></label>'
       +'<div class="vm-foot"><button class="btn ghost" data-vm="close">'+esc(t('v_cancel'))+'</button></div>',()=>{
         const body=$('#vModalBody');
-        const h=e=>{ const b=e.target.closest('[data-sid]'); if(b){ body.removeEventListener('click',h); pick(b.dataset.sid); } };
+        const h=e=>{ const b=e.target.closest('[data-sid]'); if(b){ body.removeEventListener('click',h); const c=$('#shAudChk'); pick(b.dataset.sid,!!(c&&c.checked)); } };
         body.addEventListener('click',h);
         return ()=>body.removeEventListener('click',h);
       });
   }
 
   /* ---------- 2) capture ---------- */
-  async function pick(id){
+  async function pick(id,withAudio){
     ctx.close();
     if(busy) return; busy=true;
     try{
       await gv.share.pick(id);
-      const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:60}},audio:true});
+      const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:30}},audio:!!withAudio});
       begin(s);
     }catch(e){ toast(t('sh_err'),'bad'); }
     finally{ busy=false; }
   }
   function begin(s){
     if(!ctx.inRoom()){ s.getTracks().forEach(x=>x.stop()); return; }
+    if(stream) stop(true);
     stream=s; aTrack=s.getAudioTracks()[0]||null;
-    const v=s.getVideoTracks()[0]; if(v) v.addEventListener('ended',()=>stop());
-    build(); mark(); SFX.play('on'); toast(t('sh_started'),'ok');
+    const v=s.getVideoTracks()[0];
+    if(v){ try{ v.contentHint='motion'; }catch(e){} v.addEventListener('ended',()=>stop()); }
+    addView('me',ctx.name('me'),s,true);
+    sel='me'; hidden=false;
+    render(); SFX.play('on'); toast(t('sh_started'),'ok');
+    try{ ctx.onStart(s); }catch(e){}                       // voice.js adds the tracks to every connection in the room
   }
 
-  /* ---------- 3) the preview box (only on this device) ---------- */
-  function build(){
-    removeBox();
-    box=document.createElement('div'); box.className='shbox'; box.id='shBox';
-    box.innerHTML='<div class="sh-h" id="shHead"><i class="sh-live"></i><div class="grow"><b>'+esc(t('sh_live'))+'</b><small>'+esc(t('sh_only_you'))+'</small></div></div>'
-      +'<div class="sh-v"><video id="shVid" autoplay muted playsinline></video><span class="sh-tag hidden" id="shTag">'+ic('volx')+esc(t('sh_muted_tag'))+'</span></div>'
-      +'<div class="sh-f"><button class="btn ghost sh-a" id="shAud" data-sh="audio"></button><button class="btn sh-stop" data-sh="stop">'+ic('close')+esc(t('sh_stop'))+'</button></div>';
-    document.body.appendChild(box);
-    const vid=box.querySelector('#shVid'); vid.srcObject=stream; vid.play().catch(()=>{});     // preview is always muted here: capturing system sound + playing it again would loop
-    box.addEventListener('click',e=>{ const b=e.target.closest('[data-sh]'); if(!b) return; if(b.dataset.sh==='stop') stop(); else toggleAudio(); });
-    drag(box.querySelector('#shHead'));
-    paintAudio();
+  /* ---------- 3) what the room sees ---------- */
+  function addView(key,name,s,local){
+    let e=views.get(key);
+    if(e&&e.stream===s){ e.name=name; return e; }
+    if(e) dropView(key,true);
+    const v=document.createElement('video');
+    v.autoplay=true; v.playsInline=true; v.muted=!!local; v.setAttribute('playsinline','');
+    e={key,name,stream:s,local:!!local,video:v,vol:1,muted:false};
+    v.srcObject=s;
+    if(!local){ try{ ctx.sink&&ctx.sink(v); }catch(err){} v.muted=deaf; }
+    v.play().catch(()=>{ if(!local){ v.muted=true; v.play().catch(()=>{}); } });    // autoplay blocked: at least show the picture
+    views.set(key,e); return e;
   }
-  function removeBox(){ if(box){ box.remove(); box=null; } }
-  function paintAudio(){
-    const b=$('#shAud'); if(!b) return;
-    if(!aTrack){ b.disabled=true; b.innerHTML=ic('volx')+esc(t('sh_noaudio')); return; }
-    const on=aTrack.enabled;
-    b.disabled=false; b.classList.toggle('off',!on);
-    b.innerHTML=ic(on?'volx':'vol')+esc(t(on?'sh_mute':'sh_unmute'));
-    const tag=$('#shTag'); if(tag) tag.classList.toggle('hidden',on);
+  function dropView(key,quiet){
+    const e=views.get(key); if(!e) return;
+    try{ e.video.pause(); e.video.srcObject=null; e.video.remove(); }catch(err){}
+    views.delete(key);
+    if(sel===key) sel=null;
+    if(!quiet) render();
   }
-  function toggleAudio(){ if(!aTrack) return; aTrack.enabled=!aTrack.enabled; SFX.play(aTrack.enabled?'on':'off'); paintAudio(); }
+  function remoteOn(id,name,s){
+    const was=views.has(id)&&views.get(id).stream===s;
+    addView(id,name,s,false);
+    if(!was){
+      if(!sel||sel==='me') sel=id;
+      hidden=false;
+      toast(t('sh_x_started',{n:name}),'',false); SFX.play('on');
+    }
+    render(); changed();
+  }
+  function remoteOff(id){
+    const e=views.get(id); if(!e) return;
+    const nm=e.name;
+    dropView(id,true); render(); changed();
+    toast(t('sh_x_stopped',{n:nm}),'',false); SFX.play('off');
+  }
+  function setDeaf(v){
+    deaf=!!v;
+    views.forEach(e=>{ if(!e.local) e.video.muted=deaf||e.muted; });
+    render();
+  }
+  function reset(){ [...views.keys()].forEach(k=>dropView(k,true)); sel=null; hidden=false; render(); }
 
-  /* drag the box by its header */
-  function drag(h){
-    h.addEventListener('pointerdown',e=>{
-      if(e.button!==0) return;
-      const r=box.getBoundingClientRect(), dx=e.clientX-r.left, dy=e.clientY-r.top;
-      box.style.left=r.left+'px'; box.style.top=r.top+'px'; box.style.right=box.style.bottom='auto'; box.classList.add('moving');
-      try{ h.setPointerCapture(e.pointerId); }catch(err){}
-      const mv=ev=>{ box.style.left=(ev.clientX-dx)+'px'; box.style.top=(ev.clientY-dy)+'px'; clamp(); };
-      const up=()=>{ h.removeEventListener('pointermove',mv); h.removeEventListener('pointerup',up); h.removeEventListener('pointercancel',up); box&&box.classList.remove('moving'); };
-      h.addEventListener('pointermove',mv); h.addEventListener('pointerup',up); h.addEventListener('pointercancel',up);
-    });
+  /* ---------- 4) the panel (lives in #vcShare, built by voice.js; the <video> elements are kept alive between renders) ---------- */
+  function mount(){ render(); }
+  function pickSel(){
+    if(sel&&views.has(sel)) return views.get(sel);
+    const remote=[...views.values()].find(x=>!x.local);
+    const e=remote||views.get('me')||null; sel=e?e.key:null; return e;
   }
-  function clamp(){
-    if(!box||box.style.left==='') return;
-    const r=box.getBoundingClientRect();
-    box.style.left=Math.max(0,Math.min(innerWidth-r.width,r.left))+'px';
-    box.style.top=Math.max(0,Math.min(innerHeight-r.height,r.top))+'px';
+  function render(){
+    mark();
+    const host=$('#vcShare'); if(!host) return;
+    const vc=host.closest('.vcall'); if(vc) vc.classList.toggle('has-share',views.size>0);
+    if(!views.size){ host.classList.add('hidden'); host.innerHTML=''; return; }
+    host.classList.remove('hidden');
+    const cur=pickSel(), all=[...views.values()];
+    if(hidden){
+      views.forEach(e=>{ try{ e.video.remove(); }catch(err){} });
+      host.innerHTML='<div class="shs-chip"><i class="sh-live"></i><div class="grow"><b>'+esc(all.length>1?t('sh_n_live',{n:all.length}):(cur.local?t('sh_live_you'):t('sh_of',{n:cur.name})))+'</b></div>'
+        +'<button class="shs-b acc" data-sh="show">'+ic('screen')+esc(t('sh_show'))+'</button></div>';
+      return;
+    }
+    const self=cur.local&&all.length===1;
+    const aud=cur.stream.getAudioTracks().length>0;
+    let bar='<div class="shs-who"><i class="sh-live"></i><div class="grow"><b>'+esc(cur.local?t('sh_live_you'):t('sh_of',{n:cur.name}))+'</b><small>'+esc(cur.local?t('sh_live_you_s'):(aud?t('sh_hint_aud'):t('sh_noaudio')))+'</small></div></div>';
+    bar+='<div class="shs-ctl">';
+    if(cur.local){
+      bar+='<button class="shs-b'+(aTrack&&!aTrack.enabled?' off':'')+'" data-sh="amute"'+(aTrack?'':' disabled')+'>'+(aTrack?ic(aTrack.enabled?'volx':'vol')+esc(t(aTrack.enabled?'sh_mute':'sh_unmute')):ic('volx')+esc(t('sh_noaudio')))+'</button>';
+      bar+='<button class="shs-b bad" data-sh="stop">'+ic('close')+esc(t('sh_stop'))+'</button>';
+    } else {
+      if(aud) bar+='<label class="shs-vol" title="'+esc(t('sh_vol'))+'"><button class="shs-ib'+(cur.muted||deaf?' off':'')+'" data-sh="vmute" title="'+esc(cur.muted?t('sh_unmute'):t('sh_mute'))+'">'+ic(cur.muted||deaf?'volx':'vol')+'</button><input type="range" min="0" max="100" value="'+Math.round(cur.vol*100)+'" data-shvol="1"></label>';
+      bar+='<button class="shs-b" data-sh="fs">'+ic('expand')+esc(t('sh_fs'))+'</button>';
+    }
+    bar+='<button class="shs-b" data-sh="hide">'+esc(t('sh_hide'))+'</button></div>';
+    const tabs=all.length>1?'<div class="shs-tabs">'+all.map(e=>'<button class="shs-tab'+(e===cur?' on':'')+'" data-sh="tab" data-k="'+esc(e.key)+'"><i class="sh-live"></i>'+esc(e.local?t('v_you'):e.name)+'</button>').join('')+'</div>':'';
+    host.innerHTML='<div class="shs'+(self?' self':'')+'"><div class="shs-v" id="shsV"></div><div class="shs-bar">'+bar+'</div>'+tabs+'</div>';
+    const slot=$('#shsV');
+    views.forEach(e=>{ if(e!==cur){ try{ e.video.remove(); }catch(err){} } });
+    slot.appendChild(cur.video);
+    if(cur.local){ const tg=document.createElement('span'); tg.className='shs-tag'; tg.innerHTML=ic('screen')+esc(t('sh_preview')); slot.appendChild(tg); }
+    cur.video.play().catch(()=>{});
   }
+  function mark(){ document.querySelectorAll('[data-act="share"]').forEach(b=>b.classList.toggle('on',!!stream)); }
+
+  /* ---------- panel events (delegated, bound once) ---------- */
+  document.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest('#vcShare [data-sh]'); if(!b) return;
+    const k=b.dataset.sh, cur=pickSel();
+    if(k==='stop') stop();
+    else if(k==='amute'){ if(aTrack){ aTrack.enabled=!aTrack.enabled; SFX.play(aTrack.enabled?'on':'off'); render(); } }
+    else if(k==='vmute'){ if(cur){ cur.muted=!cur.muted; cur.video.muted=deaf||cur.muted; render(); } }
+    else if(k==='fs') fullscreen();
+    else if(k==='hide'){ hidden=true; render(); }
+    else if(k==='show'){ hidden=false; render(); }
+    else if(k==='tab'){ if(views.has(b.dataset.k)){ sel=b.dataset.k; render(); } }
+  });
+  document.addEventListener('input',e=>{
+    if(!e.target.dataset||!e.target.dataset.shvol) return;
+    const cur=pickSel(); if(!cur) return;
+    cur.vol=e.target.value/100; cur.video.volume=cur.vol;
+  });
+  document.addEventListener('dblclick',e=>{ if(e.target.closest&&e.target.closest('#shsV video')) fullscreen(); });
+  function fullscreen(){ const v=$('#shsV'); if(!v) return; try{ if(document.fullscreenElement) document.exitFullscreen(); else v.requestFullscreen(); }catch(err){} }
 
   /* ---------- stop ---------- */
   function stop(quiet){
     const was=!!stream;
     if(stream){ try{ stream.getTracks().forEach(x=>{ x.onended=null; x.stop(); }); }catch(e){} }
-    stream=null; aTrack=null; removeBox(); mark();
+    stream=null; aTrack=null;
+    dropView('me',true);
+    if(was){ try{ ctx.onStop(); }catch(e){} }
+    render();
     if(was&&!quiet){ SFX.play('off'); toast(t('sh_stopped')); }
   }
 
-  return {init,toggle,start,stop,active};
+  return {init,toggle,start,stop,active,stream:mediaStream,has,mount,render,remoteOn,remoteOff,setDeaf,reset,_begin:begin};
 })();

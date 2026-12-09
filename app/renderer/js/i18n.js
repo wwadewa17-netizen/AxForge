@@ -1,7 +1,7 @@
 "use strict";
 const I18N={
 ar:{
- nav_home:'الرئيسية',home_eyebrow:'نسخة 1.6 — متجران في مكان واحد',
+ nav_home:'الرئيسية',home_eyebrow:'نسخة 1.7 — متجران في مكان واحد',
  home_h:'عالم الألعاب كله<br><span>في مكان واحد</span>',
  home_p:'تصفّح آلاف ألعاب Steam و Epic Games، تابع الألعاب المجانية لحظة بلحظة، وقارن الأسعار والتقييمات ومواصفات التشغيل — بدون ما تفتح أي متجر.',
  home_cta:'تصفّح الألعاب',home_cta2:'ألعاب Epic المجانية',home_stores:'متصل بمتجرين رسميين',home_see_all:'عرض الكل',
@@ -213,14 +213,14 @@ ar:{
  v_e_banned:'تم طردك من هذه الغرفة مؤقتًا',
  v_e_rate:'محاولات كثيرة، انتظر قليلًا',
  v_e_busy:'الخادم مشغول، حاول لاحقًا',
- chat_title:'الدردشة الاحترافية',chat_btn:'الدردشة',chat_sub:'{n} في الغرفة · مباشرة بين اللاعبين',chat_ph:'اكتب رسالة…  (Enter للإرسال)',chat_send:'إرسال',chat_share:'مشاركة',share_soon_t:'المشاركة قريبًا',share_soon_p:'نعمل على ميزة مشاركة الشاشة والملفات داخل الغرفة الصوتية. ستكون متاحة في تحديث قادم.',sh_title:'مشاركة الشاشة',sh_pick:'اختر الشاشة أو النافذة التي تريد مشاركتها',sh_screens:'الشاشات',sh_windows:'النوافذ',sh_screen_n:'الشاشة {n}',sh_none:'لا توجد شاشات متاحة للمشاركة',sh_err:'تعذّر بدء مشاركة الشاشة',sh_live:'مشاركة الشاشة',sh_only_you:'المعاينة تظهر لك أنت فقط',sh_mute:'كتم الصوت',sh_unmute:'تشغيل الصوت',sh_noaudio:'لا يوجد صوت في هذه المشاركة',sh_stop:'إيقاف المشاركة',sh_started:'بدأت مشاركة الشاشة',sh_stopped:'تم إيقاف المشاركة',sh_muted_tag:'الصوت مكتوم',share_soon_ok:'حسنًا',chat_close:'إغلاق الدردشة',chat_clear:'مسح الدردشة',chat_sound:'صوت الرسائل',chat_emoji:'الإيموجي',chat_copy:'نسخ',chat_copied:'تم نسخ الرسالة',chat_limit:'رسائلك سريعة جدًا، انتظر لحظة',
- chat_empty_h:'ابدأ المحادثة',chat_empty_p:'الرسائل تصل مباشرة لأعضاء الغرفة فقط (بدون خادم) وتختفي عند المغادرة. اكتب @الاسم لتنبيه شخص.',
- chat_typing1:'{n} يكتب…',chat_typingN:'{n} أشخاص يكتبون…',chat_joined:'{n} انضم للغرفة',chat_left:'{n} غادر الغرفة',chat_e2e:'🔒 مشفّرة بين اللاعبين · لا تُحفظ',
- chat_q1:'جاهز 👍',chat_q2:'لحظة ⏳',chat_q3:'ابدأوا بدوني',chat_q4:'GG 🎉',chat_q5:'أنا معاك 💪',
+ v_share:'مشاركة الشاشة',v_share_stop:'إيقاف المشاركة',sh_aud_chk:'مشاركة صوت الجهاز أيضًا',sh_aud_hint:'قد يسمع الآخرون أصواتهم مكرّرة. الأفضل تركه مطفأً إن كنتم تتكلمون أثناء المشاركة.',sh_live_you:'أنت تشارك شاشتك',sh_live_you_s:'كل من في الغرفة يشاهدك الآن',sh_of:'{n} يشارك شاشته',sh_n_live:'{n} مشاركات شاشة مباشرة',sh_hint_aud:'اضغط مرتين على الصورة لملء الشاشة',sh_x_started:'{n} بدأ مشاركة الشاشة',sh_x_stopped:'{n} أوقف مشاركة الشاشة',sh_fs:'ملء الشاشة',sh_hide:'إخفاء',sh_show:'عرض',sh_vol:'صوت المشاركة',sh_preview:'معاينتك',sh_badge:'مباشر',sh_title:'مشاركة الشاشة',sh_pick:'اختر الشاشة أو النافذة التي تريد مشاركتها',sh_screens:'الشاشات',sh_windows:'النوافذ',sh_screen_n:'الشاشة {n}',sh_none:'لا توجد شاشات متاحة للمشاركة',sh_err:'تعذّر بدء مشاركة الشاشة',sh_live:'مشاركة الشاشة',sh_mute:'كتم الصوت',sh_unmute:'تشغيل الصوت',sh_noaudio:'لا يوجد صوت في هذه المشاركة',sh_stop:'إيقاف المشاركة',sh_started:'بدأت مشاركة الشاشة',sh_stopped:'تم إيقاف المشاركة',sh_muted_tag:'الصوت مكتوم',
+ 
+ 
+ 
  footer:'AxForge — البيانات من متجري Steam و Epic Games. الأسعار بالدولار وقد تختلف حسب منطقتك. الأسماء والعلامات ملك لأصحابها.'
 },
 en:{
- nav_home:'Home',home_eyebrow:'Version 1.6 — two stores, one place',
+ nav_home:'Home',home_eyebrow:'Version 1.7 — two stores, one place',
  home_h:'The whole gaming world<br><span>in one place</span>',
  home_p:'Browse thousands of Steam and Epic Games titles, track free games in real time, and compare prices, ratings and system requirements — without opening a single store.',
  home_cta:'Browse games',home_cta2:'Epic free games',home_stores:'Connected to two official stores',home_see_all:'See all',
@@ -432,10 +432,10 @@ en:{
  v_e_banned:'You were temporarily removed from this room',
  v_e_rate:'Too many attempts, wait a moment',
  v_e_busy:'Server busy, try again later',
- chat_title:'Pro Chat',chat_btn:'Chat',chat_sub:'{n} in the room · direct between players',chat_ph:'Type a message…  (Enter to send)',chat_send:'Send',chat_share:'Share',share_soon_t:'Sharing is coming soon',share_soon_p:'We are working on screen and file sharing inside voice rooms. It will be available in an upcoming update.',sh_title:'Share your screen',sh_pick:'Choose the screen or window you want to share',sh_screens:'Screens',sh_windows:'Windows',sh_screen_n:'Screen {n}',sh_none:'No screens available to share',sh_err:'Could not start screen sharing',sh_live:'Screen sharing',sh_only_you:'Preview: only you can see this',sh_mute:'Mute sound',sh_unmute:'Unmute sound',sh_noaudio:'No sound in this share',sh_stop:'Stop sharing',sh_started:'Screen sharing started',sh_stopped:'Sharing stopped',sh_muted_tag:'Sound muted',share_soon_ok:'Got it',chat_close:'Close chat',chat_clear:'Clear chat',chat_sound:'Message sound',chat_emoji:'Emoji',chat_copy:'Copy',chat_copied:'Message copied',chat_limit:'You are sending too fast, wait a moment',
- chat_empty_h:'Start the conversation',chat_empty_p:'Messages go straight to the people in this room (no server) and disappear when you leave. Type @name to ping someone.',
- chat_typing1:'{n} is typing…',chat_typingN:'{n} people are typing…',chat_joined:'{n} joined the room',chat_left:'{n} left the room',chat_e2e:'🔒 Encrypted between players · not stored',
- chat_q1:'Ready 👍',chat_q2:'One sec ⏳',chat_q3:'Start without me',chat_q4:'GG 🎉',chat_q5:'I am in 💪',
+ v_share:'Share screen',v_share_stop:'Stop sharing',sh_aud_chk:'Also share computer sound',sh_aud_hint:'Others may hear their own voices echoed back. Best left off if you are talking while sharing.',sh_live_you:'You are sharing your screen',sh_live_you_s:'Everyone in the room can see you now',sh_of:'{n} is sharing their screen',sh_n_live:'{n} live screen shares',sh_hint_aud:'Double-click the picture for full screen',sh_x_started:'{n} started sharing their screen',sh_x_stopped:'{n} stopped sharing',sh_fs:'Full screen',sh_hide:'Hide',sh_show:'Show',sh_vol:'Shared sound',sh_preview:'Your preview',sh_badge:'LIVE',sh_title:'Share your screen',sh_pick:'Choose the screen or window you want to share',sh_screens:'Screens',sh_windows:'Windows',sh_screen_n:'Screen {n}',sh_none:'No screens available to share',sh_err:'Could not start screen sharing',sh_live:'Screen sharing',sh_mute:'Mute sound',sh_unmute:'Unmute sound',sh_noaudio:'No sound in this share',sh_stop:'Stop sharing',sh_started:'Screen sharing started',sh_stopped:'Sharing stopped',sh_muted_tag:'Sound muted',
+ 
+ 
+ 
  footer:'AxForge — data from the Steam and Epic Games stores. Prices in USD and may vary by region. Names and trademarks belong to their owners.'
 }};
 
@@ -480,7 +480,6 @@ const ICONS={
  bolt:SVG('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
  wave:SVG('<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M21 12h0"/>'),
  crown:SVG('<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/>'),
- chat:SVG('<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.4A8 8 0 1 1 21 12z"/>'),
  send:SVG('<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>'),
  share:SVG('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>'),
  vol:SVG('<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>'),
