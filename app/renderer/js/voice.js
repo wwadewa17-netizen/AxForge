@@ -302,11 +302,27 @@ const VOICE=(()=>{
   function removeLevel(key){ const l=levels.get(key); if(l){ try{ l.src.disconnect(); }catch(e){} levels.delete(key); } }
   const rms=l=>{ l.an.getByteTimeDomainData(l.buf); let s=0; for(let i=0;i<l.buf.length;i++){ const v=(l.buf[i]-128)/128; s+=v*v; } return Math.sqrt(s/l.buf.length); };
   const spk=new Map();                                // key -> {on,hold}
+  let lastSpk=null;                                   // who spoke last: shown big between the shared screen and the control bar
   function mark(key,on,now){
     let l=spk.get(key); if(!l){ l={on:false,hold:0}; spk.set(key,l); }
     if(on) l.hold=now+280;
     const sp=on||l.hold>now;
-    if(sp!==l.on){ l.on=sp; const el=document.querySelector('.vt[data-k="'+key+'"]'); if(el) el.classList.toggle('speaking',sp); }
+    if(sp!==l.on){
+      l.on=sp; const el=document.querySelector('.vt[data-k="'+key+'"]'); if(el) el.classList.toggle('speaking',sp);
+      if(sp&&lastSpk!==key){ lastSpk=key; renderSpot(); }
+      else { const se=document.getElementById('vcSpot'); if(se&&se.dataset.k===key) se.classList.toggle('speaking',sp); }
+    }
+  }
+  function renderSpot(){
+    const host=document.getElementById('vcSpot'); if(!host||!room) return;
+    const ms=members();
+    const m=(lastSpk&&ms.find(x=>(x.me?'me':x.id)===lastSpk))||ms.find(x=>!x.me)||ms[0];
+    if(!m){ host.innerHTML=''; return; }
+    const key=m.me?'me':m.id, sp=spk.get(key), muted=!!(m.state.muted||m.state.noMic);
+    host.dataset.k=key;
+    host.className='vc-spot'+(muted?' muted':'')+(sp&&sp.on&&!muted?' speaking':'');
+    host.innerHTML='<div class="vt-av" style="--h:'+hueOf(m.name)+'"><span>'+esc(initials(m.name))+'</span><i class="vt-ring"></i></div>'
+      +'<div class="vt-name">'+esc(m.name)+(m.me?' <small>('+esc(t('v_you'))+')</small>':'')+'</div>';
   }
   function speakTick(){
     const now=Date.now();
@@ -434,7 +450,7 @@ const VOICE=(()=>{
     finally{ p.makingOffer=false; }
   }
   /* ---- screen share over the same connections: every member of the room receives my screen (and its sound, if I chose to share it) ---- */
-  function shareBitrate(){ const n=Math.max(1,peers.size); return Math.round(Math.max(900000,Math.min(3000000,7000000/n))); }
+  function shareBitrate(){ const n=Math.max(1,peers.size); return Math.round(Math.max(2500000,Math.min(8000000,16000000/n))); }      // 1080p60: up to 8 Mbps per viewer, shared out when many watch
   function addShare(p){
     const ms=SHARE.stream(); if(!ms||!p||p.shareTrs.length) return;
     try{
@@ -450,7 +466,7 @@ const VOICE=(()=>{
       try{
         if(!x.sender||!x.sender.track||x.sender.track.kind!=='video') return;
         const prm=x.sender.getParameters(); if(!prm.encodings||!prm.encodings.length) prm.encodings=[{}];
-        prm.encodings[0].maxBitrate=shareBitrate(); prm.encodings[0].maxFramerate=30;
+        prm.encodings[0].maxBitrate=shareBitrate(); prm.encodings[0].maxFramerate=60; prm.encodings[0].scaleResolutionDownBy=1; prm.encodings[0].priority='high'; prm.encodings[0].networkPriority='high';
         prm.degradationPreference='maintain-framerate';
         x.sender.setParameters(prm).catch(()=>{});
       }catch(e){}
@@ -557,7 +573,7 @@ const VOICE=(()=>{
   }
   function teardownCall(keepMic){
     [...peers.keys()].forEach(dropPeer); peers.clear();
-    clearInterval(clockT); clearInterval(speakT); clearInterval(statT); clockT=speakT=statT=null; spk.clear();
+    clearInterval(clockT); clearInterval(speakT); clearInterval(statT); clockT=speakT=statT=null; spk.clear(); lastSpk=null;
     room=null; SHARE.stop(true); SHARE.reset(); local.muted=local.deafened=false;
     if(!keepMic){ releaseMic(); local.noMic=false; }
     renderBar(); setBadge();
@@ -693,6 +709,7 @@ const VOICE=(()=>{
       +'<div class="vc-right"><span class="vc-ping" id="vcPing"></span><span class="vc-clock" id="vcClock">00:00</span>'
       +(room.code?'<button class="btn ghost sm" data-act="copy">'+ic('copy')+'<span>'+esc(t('v_room_code'))+': '+esc(room.code)+'</span></button>':'')+'</div></div>'
       +'<div class="vc-body"><div class="vc-stage"><div class="vc-share hidden" id="vcShare"></div><div class="vc-tiles" id="vcTiles"></div>'
+      +'<div class="vc-spot" id="vcSpot"></div>'
       +'<div class="vc-ctl" id="vcCtl"></div></div></div></div>';
     renderCall(true); tickClock(); renderPing(); artKick(el); SHARE.mount();
   }
@@ -727,6 +744,7 @@ const VOICE=(()=>{
       +'<button class="vcb'+(local.deafened?' off':'')+'" data-act="deaf">'+ic(local.deafened?'deaf':'headset')+'<span>'+esc(local.deafened?t('v_undeafen'):t('v_deafen'))+'</span></button>'
       +'<button class="vcb share'+(SHARE.active()?' on':'')+'" data-act="share" title="'+esc(t(SHARE.active()?'v_share_stop':'v_share'))+'">'+ic('screen')+'<span>'+esc(t(SHARE.active()?'v_share_stop':'v_share'))+'</span></button>'
       +'<button class="vcb leave" data-act="leave">'+ic('phoneoff')+'<span>'+esc(t('v_leave'))+'</span></button>';
+    renderSpot();
   }
 
   /* ---- mini bar (visible while you are in a room and browsing other pages) ---- */

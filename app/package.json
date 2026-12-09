@@ -5,21 +5,25 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "1.7",
+  "version": "1.8",
   "releaseDate": "2026-12-09",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 1.7",
-      "مشاركة الشاشة صارت تظهر لجميع من في الغرفة: زر «مشاركة الشاشة» في شريط التحكم، والكل يشاهد البث مباشرة (حتى من ينضم بعد بدء المشاركة) مع ملء الشاشة وتحكم بالصوت وإخفاء/إظهار",
-      "تم حذف الدردشة الكتابية من كل مكان — التواصل صوتي فقط",
-      "ترتيب أنظف لشاشة الغرفة: أثناء المشاركة تصغر بطاقات الأشخاص وتظهر علامة «مباشر» عند من يشارك"
+      "الإصدار 1.8",
+      "شاشة الغرفة الصوتية: صور الحسابات صارت أكبر وأوضح، وأزرار الميوت والسماعة وغيرها نزلت لأسفل الشاشة",
+      "أثناء مشاركة الشاشة: صورة الشخص الذي يتكلم ترتفع وتظهر بشكل واضح بين شاشة المشاركة وأزرار التحكم",
+      "مشاركة الشاشة بجودة 1080p و60 إطارًا في الثانية",
+      "ملء شاشة احترافي: أزرار التحكم تبقى متاحة وتختفي تلقائيًا عند توقف الماوس (اضغط F أو اضغط مرتين على الصورة، وEsc للخروج)",
+      "خيار الصوت عند اختيار الشاشة أو النافذة: مشاركة صوت الجهاز كاملًا أو بدون صوت"
     ],
     "en": [
-      "Version 1.7",
-      "Screen sharing now reaches everyone in the room: a \"Share screen\" button in the control bar, everyone watches live (even people who join after it started) with full screen, volume control and hide/show",
-      "Text chat has been removed everywhere — communication is voice only",
-      "Cleaner room screen: while someone shares, the people cards shrink and a LIVE badge marks who is sharing"
+      "Version 1.8",
+      "Voice room screen: account pictures are bigger and clearer, and the mute / deafen / other buttons moved lower on the screen",
+      "While a screen is shared: the picture of whoever is speaking is raised and shown clearly between the shared screen and the control buttons",
+      "Screen sharing in 1080p at 60 fps",
+      "Professional full screen: controls stay available and fade out when the mouse is still (press F or double-click the picture, Esc to exit)",
+      "Sound choice when picking a screen or window: share all computer sound, or none"
     ]
   }
 }

@@ -25,17 +25,27 @@ const SHARE=(()=>{
     busy=false;
     if(!list.length){ toast(t('sh_none'),'bad'); return; }
     let n=0;
-    const card=s=>'<button class="sh-src" data-sid="'+esc(s.id)+'"><span class="sh-th">'+(s.thumb?'<img alt="" src="'+s.thumb+'">':ic('screen'))+'</span><b>'+esc(s.screen?t('sh_screen_n',{n:++n}):s.name)+'</b></button>';
+    const card=x=>'<button class="sh-src" data-sid="'+esc(x.id)+'"><span class="sh-th">'+(x.thumb?'<img alt="" src="'+x.thumb+'">':ic('screen'))+'</span><b>'+esc(x.screen?t('sh_screen_n',{n:++n}):x.name)+'</b></button>';
     const screens=list.filter(x=>x.screen), wins=list.filter(x=>!x.screen);
     ctx.open('<h3>'+ic('screen')+esc(t('sh_title'))+'</h3><p class="vm-p">'+esc(t('sh_pick'))+'</p>'
       +(screens.length?'<div class="sh-sec">'+esc(t('sh_screens'))+'</div><div class="sh-grid">'+screens.map(card).join('')+'</div>':'')
       +(wins.length?'<div class="sh-sec">'+esc(t('sh_windows'))+'</div><div class="sh-grid">'+wins.map(card).join('')+'</div>':'')
-      +'<label class="sh-opt"><input type="checkbox" id="shAudChk"><span><b>'+esc(t('sh_aud_chk'))+'</b><small>'+esc(t('sh_aud_hint'))+'</small></span></label>'
-      +'<div class="vm-foot"><button class="btn ghost" data-vm="close">'+esc(t('v_cancel'))+'</button></div>',()=>{
-        const body=$('#vModalBody');
-        const h=e=>{ const b=e.target.closest('[data-sid]'); if(b){ body.removeEventListener('click',h); const c=$('#shAudChk'); pick(b.dataset.sid,!!(c&&c.checked)); } };
-        body.addEventListener('click',h);
-        return ()=>body.removeEventListener('click',h);
+      +'<div class="sh-q"><span>'+esc(t('sh_q'))+'</span><b>1080p · 60fps</b></div>'
+      +'<label class="sh-opt"><input type="checkbox" id="shAudChk"><span><b id="shAudT"></b><small id="shAudH"></small></span></label>'
+      +'<div class="vm-foot"><button class="btn ghost" data-vm="close">'+esc(t('v_cancel'))+'</button><button class="btn pri" id="shGo" disabled>'+ic('screen')+esc(t('sh_go'))+'</button></div>',()=>{
+        const body=$('#vModalBody'), chk=$('#shAudChk'), ttl=$('#shAudT'), hint=$('#shAudH'), go=$('#shGo');
+        let sid=null;
+        const choose=id=>{
+          sid=id; body.querySelectorAll('[data-sid]').forEach(b=>b.classList.toggle('on',b.dataset.sid===id));
+          const src=list.find(x=>x.id===id), win=!!(src&&!src.screen);
+          ttl.textContent=t(win?'sh_aud_win':'sh_aud_scr'); hint.textContent=t(win?'sh_aud_win_h':'sh_aud_scr_h'); go.disabled=!src;
+        };
+        const go1=()=>{ if(!sid) return; body.removeEventListener('click',h); body.removeEventListener('dblclick',dh); pick(sid,!!chk.checked); };
+        const h=e=>{ const b=e.target.closest('[data-sid]'); if(b){ choose(b.dataset.sid); return; } if(e.target.closest('#shGo')) go1(); };
+        const dh=e=>{ if(e.target.closest('[data-sid]')) go1(); };
+        body.addEventListener('click',h); body.addEventListener('dblclick',dh);
+        choose((screens[0]||wins[0]).id);
+        return ()=>{ body.removeEventListener('click',h); body.removeEventListener('dblclick',dh); };
       });
   }
 
@@ -45,8 +55,9 @@ const SHARE=(()=>{
     if(busy) return; busy=true;
     try{
       await gv.share.pick(id);
-      const s=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:30,max:30}},audio:!!withAudio});
+      const s=await navigator.mediaDevices.getDisplayMedia({video:{width:{ideal:1920,max:1920},height:{ideal:1080,max:1080},frameRate:{ideal:60,max:60}},audio:!!withAudio});
       begin(s);
+      if(withAudio&&!s.getAudioTracks().length) toast(t('sh_aud_fail'),'bad');
     }catch(e){ toast(t('sh_err'),'bad'); }
     finally{ busy=false; }
   }
@@ -116,7 +127,7 @@ const SHARE=(()=>{
     mark();
     const host=$('#vcShare'); if(!host) return;
     const vc=host.closest('.vcall'); if(vc) vc.classList.toggle('has-share',views.size>0);
-    if(!views.size){ host.classList.add('hidden'); host.innerHTML=''; return; }
+    if(!views.size){ if(document.fullscreenElement===host){ try{ document.exitFullscreen(); }catch(e){} } host.classList.add('hidden'); host.innerHTML=''; return; }
     host.classList.remove('hidden');
     const cur=pickSel(), all=[...views.values()];
     if(hidden){
@@ -134,9 +145,10 @@ const SHARE=(()=>{
       bar+='<button class="shs-b bad" data-sh="stop">'+ic('close')+esc(t('sh_stop'))+'</button>';
     } else {
       if(aud) bar+='<label class="shs-vol" title="'+esc(t('sh_vol'))+'"><button class="shs-ib'+(cur.muted||deaf?' off':'')+'" data-sh="vmute" title="'+esc(cur.muted?t('sh_unmute'):t('sh_mute'))+'">'+ic(cur.muted||deaf?'volx':'vol')+'</button><input type="range" min="0" max="100" value="'+Math.round(cur.vol*100)+'" data-shvol="1"></label>';
-      bar+='<button class="shs-b" data-sh="fs">'+ic('expand')+esc(t('sh_fs'))+'</button>';
     }
-    bar+='<button class="shs-b" data-sh="hide">'+esc(t('sh_hide'))+'</button></div>';
+    bar+='<button class="shs-b'+(fsOn()?' acc':'')+'" data-sh="fs">'+ic('expand')+esc(t(fsOn()?'sh_fs_exit':'sh_fs'))+'</button>';
+    if(!fsOn()) bar+='<button class="shs-b" data-sh="hide">'+esc(t('sh_hide'))+'</button>';
+    bar+='</div>';
     const tabs=all.length>1?'<div class="shs-tabs">'+all.map(e=>'<button class="shs-tab'+(e===cur?' on':'')+'" data-sh="tab" data-k="'+esc(e.key)+'"><i class="sh-live"></i>'+esc(e.local?t('v_you'):e.name)+'</button>').join('')+'</div>':'';
     host.innerHTML='<div class="shs'+(self?' self':'')+'"><div class="shs-v" id="shsV"></div><div class="shs-bar">'+bar+'</div>'+tabs+'</div>';
     const slot=$('#shsV');
@@ -165,7 +177,13 @@ const SHARE=(()=>{
     cur.vol=e.target.value/100; cur.video.volume=cur.vol;
   });
   document.addEventListener('dblclick',e=>{ if(e.target.closest&&e.target.closest('#shsV video')) fullscreen(); });
-  function fullscreen(){ const v=$('#shsV'); if(!v) return; try{ if(document.fullscreenElement) document.exitFullscreen(); else v.requestFullscreen(); }catch(err){} }
+  const fsOn=()=>{ const h=$('#vcShare'); return !!(h&&document.fullscreenElement===h); };
+  function fullscreen(){ const h=$('#vcShare'); if(!h) return; try{ if(document.fullscreenElement) document.exitFullscreen(); else h.requestFullscreen({navigationUI:'hide'}); }catch(err){} }
+  let idleT=null;
+  function wake(){ const h=$('#vcShare'); if(!h) return; h.classList.remove('idle'); clearTimeout(idleT); if(fsOn()) idleT=setTimeout(()=>h.classList.add('idle'),2600); }
+  document.addEventListener('fullscreenchange',()=>{ const h=$('#vcShare'); if(h) h.classList.toggle('fs',fsOn()); wake(); render(); });
+  document.addEventListener('mousemove',()=>{ if(fsOn()) wake(); });
+  document.addEventListener('keydown',e=>{ if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&views.size&&!/^(INPUT|TEXTAREA|SELECT)$/.test((e.target&&e.target.tagName)||'')){ fullscreen(); } });
 
   /* ---------- stop ---------- */
   function stop(quiet){

@@ -187,10 +187,10 @@ app.whenReady().then(() => {
   const fromApp = (url) => typeof url === 'string' && url.startsWith('file://');
   session.defaultSession.setPermissionRequestHandler((_w, permission, cb, details) => {
     const ok = fromApp(details && details.requestingUrl);
-    if (permission === 'display-capture') return cb(ok);
+    if (permission === 'display-capture' || permission === 'fullscreen') return cb(ok);
     cb(ok && permission === 'media' && !(details.mediaTypes || []).includes('video'));
   });
-  session.defaultSession.setPermissionCheckHandler((_w, permission, origin) => (permission === 'media' || permission === 'display-capture') && fromApp(origin));
+  session.defaultSession.setPermissionCheckHandler((_w, permission, origin) => (permission === 'media' || permission === 'display-capture' || permission === 'fullscreen') && fromApp(origin));
   // Screen share: only our own UI, and only the source the user just picked in the in-app picker. System sound (loopback) is available on Windows.
   session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
     const id = shareSrcId; shareSrcId = null;

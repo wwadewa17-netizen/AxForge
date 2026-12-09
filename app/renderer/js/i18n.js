@@ -1,7 +1,7 @@
 "use strict";
 const I18N={
 ar:{
- nav_home:'الرئيسية',home_eyebrow:'نسخة 1.7 — متجران في مكان واحد',
+ nav_home:'الرئيسية',home_eyebrow:'نسخة 1.8 — متجران في مكان واحد',
  home_h:'عالم الألعاب كله<br><span>في مكان واحد</span>',
  home_p:'تصفّح آلاف ألعاب Steam و Epic Games، تابع الألعاب المجانية لحظة بلحظة، وقارن الأسعار والتقييمات ومواصفات التشغيل — بدون ما تفتح أي متجر.',
  home_cta:'تصفّح الألعاب',home_cta2:'ألعاب Epic المجانية',home_stores:'متصل بمتجرين رسميين',home_see_all:'عرض الكل',
@@ -213,14 +213,14 @@ ar:{
  v_e_banned:'تم طردك من هذه الغرفة مؤقتًا',
  v_e_rate:'محاولات كثيرة، انتظر قليلًا',
  v_e_busy:'الخادم مشغول، حاول لاحقًا',
- v_share:'مشاركة الشاشة',v_share_stop:'إيقاف المشاركة',sh_aud_chk:'مشاركة صوت الجهاز أيضًا',sh_aud_hint:'قد يسمع الآخرون أصواتهم مكرّرة. الأفضل تركه مطفأً إن كنتم تتكلمون أثناء المشاركة.',sh_live_you:'أنت تشارك شاشتك',sh_live_you_s:'كل من في الغرفة يشاهدك الآن',sh_of:'{n} يشارك شاشته',sh_n_live:'{n} مشاركات شاشة مباشرة',sh_hint_aud:'اضغط مرتين على الصورة لملء الشاشة',sh_x_started:'{n} بدأ مشاركة الشاشة',sh_x_stopped:'{n} أوقف مشاركة الشاشة',sh_fs:'ملء الشاشة',sh_hide:'إخفاء',sh_show:'عرض',sh_vol:'صوت المشاركة',sh_preview:'معاينتك',sh_badge:'مباشر',sh_title:'مشاركة الشاشة',sh_pick:'اختر الشاشة أو النافذة التي تريد مشاركتها',sh_screens:'الشاشات',sh_windows:'النوافذ',sh_screen_n:'الشاشة {n}',sh_none:'لا توجد شاشات متاحة للمشاركة',sh_err:'تعذّر بدء مشاركة الشاشة',sh_live:'مشاركة الشاشة',sh_mute:'كتم الصوت',sh_unmute:'تشغيل الصوت',sh_noaudio:'لا يوجد صوت في هذه المشاركة',sh_stop:'إيقاف المشاركة',sh_started:'بدأت مشاركة الشاشة',sh_stopped:'تم إيقاف المشاركة',sh_muted_tag:'الصوت مكتوم',
+ v_share:'مشاركة الشاشة',v_share_stop:'إيقاف المشاركة',sh_aud_chk:'مشاركة صوت الجهاز أيضًا',sh_aud_hint:'قد يسمع الآخرون أصواتهم مكرّرة. الأفضل تركه مطفأً إن كنتم تتكلمون أثناء المشاركة.',sh_q:'الجودة',sh_go:'ابدأ المشاركة',sh_aud_scr:'مشاركة صوت الجهاز كاملًا',sh_aud_scr_h:'كل ما يخرج من سماعاتك (اللعبة، المتصفح، الموسيقى وأصوات أهل الغرفة) يصل للجميع. قد يسمعون أصواتهم مكرّرة، لذا الأفضل تركه مطفأً إن كنتم تتكلمون.',sh_aud_win:'مشاركة الصوت مع هذه النافذة',sh_aud_win_h:'ويندوز لا يسمح بعزل صوت نافذة واحدة، لذلك يُرسل صوت الجهاز كله وليس صوت النافذة فقط. اتركه مطفأً لمشاركة الصورة بدون صوت.',sh_aud_fail:'تعذّر التقاط الصوت، بدأت المشاركة بدون صوت',sh_fs_exit:'خروج من ملء الشاشة',sh_live_you:'أنت تشارك شاشتك',sh_live_you_s:'كل من في الغرفة يشاهدك الآن',sh_of:'{n} يشارك شاشته',sh_n_live:'{n} مشاركات شاشة مباشرة',sh_hint_aud:'اضغط مرتين على الصورة لملء الشاشة',sh_x_started:'{n} بدأ مشاركة الشاشة',sh_x_stopped:'{n} أوقف مشاركة الشاشة',sh_fs:'ملء الشاشة',sh_hide:'إخفاء',sh_show:'عرض',sh_vol:'صوت المشاركة',sh_preview:'معاينتك',sh_badge:'مباشر',sh_title:'مشاركة الشاشة',sh_pick:'اختر الشاشة أو النافذة التي تريد مشاركتها',sh_screens:'الشاشات',sh_windows:'النوافذ',sh_screen_n:'الشاشة {n}',sh_none:'لا توجد شاشات متاحة للمشاركة',sh_err:'تعذّر بدء مشاركة الشاشة',sh_live:'مشاركة الشاشة',sh_mute:'كتم الصوت',sh_unmute:'تشغيل الصوت',sh_noaudio:'لا يوجد صوت في هذه المشاركة',sh_stop:'إيقاف المشاركة',sh_started:'بدأت مشاركة الشاشة',sh_stopped:'تم إيقاف المشاركة',sh_muted_tag:'الصوت مكتوم',
  
  
  
  footer:'AxForge — البيانات من متجري Steam و Epic Games. الأسعار بالدولار وقد تختلف حسب منطقتك. الأسماء والعلامات ملك لأصحابها.'
 },
 en:{
- nav_home:'Home',home_eyebrow:'Version 1.7 — two stores, one place',
+ nav_home:'Home',home_eyebrow:'Version 1.8 — two stores, one place',
  home_h:'The whole gaming world<br><span>in one place</span>',
  home_p:'Browse thousands of Steam and Epic Games titles, track free games in real time, and compare prices, ratings and system requirements — without opening a single store.',
  home_cta:'Browse games',home_cta2:'Epic free games',home_stores:'Connected to two official stores',home_see_all:'See all',
@@ -432,7 +432,7 @@ en:{
  v_e_banned:'You were temporarily removed from this room',
  v_e_rate:'Too many attempts, wait a moment',
  v_e_busy:'Server busy, try again later',
- v_share:'Share screen',v_share_stop:'Stop sharing',sh_aud_chk:'Also share computer sound',sh_aud_hint:'Others may hear their own voices echoed back. Best left off if you are talking while sharing.',sh_live_you:'You are sharing your screen',sh_live_you_s:'Everyone in the room can see you now',sh_of:'{n} is sharing their screen',sh_n_live:'{n} live screen shares',sh_hint_aud:'Double-click the picture for full screen',sh_x_started:'{n} started sharing their screen',sh_x_stopped:'{n} stopped sharing',sh_fs:'Full screen',sh_hide:'Hide',sh_show:'Show',sh_vol:'Shared sound',sh_preview:'Your preview',sh_badge:'LIVE',sh_title:'Share your screen',sh_pick:'Choose the screen or window you want to share',sh_screens:'Screens',sh_windows:'Windows',sh_screen_n:'Screen {n}',sh_none:'No screens available to share',sh_err:'Could not start screen sharing',sh_live:'Screen sharing',sh_mute:'Mute sound',sh_unmute:'Unmute sound',sh_noaudio:'No sound in this share',sh_stop:'Stop sharing',sh_started:'Screen sharing started',sh_stopped:'Sharing stopped',sh_muted_tag:'Sound muted',
+ v_share:'Share screen',v_share_stop:'Stop sharing',sh_aud_chk:'Also share computer sound',sh_aud_hint:'Others may hear their own voices echoed back. Best left off if you are talking while sharing.',sh_q:'Quality',sh_go:'Start sharing',sh_aud_scr:'Share all computer sound',sh_aud_scr_h:'Everything your speakers play (game, browser, music and the room voices) is sent to everyone. They may hear their own voices echoed, so leave it off if you are talking.',sh_aud_win:'Share sound with this window',sh_aud_win_h:'Windows cannot isolate one window\'s sound, so the whole computer sound is sent, not just this window. Leave it off to share the picture only.',sh_aud_fail:'Could not capture sound, sharing without sound',sh_fs_exit:'Exit full screen',sh_live_you:'You are sharing your screen',sh_live_you_s:'Everyone in the room can see you now',sh_of:'{n} is sharing their screen',sh_n_live:'{n} live screen shares',sh_hint_aud:'Double-click the picture for full screen',sh_x_started:'{n} started sharing their screen',sh_x_stopped:'{n} stopped sharing',sh_fs:'Full screen',sh_hide:'Hide',sh_show:'Show',sh_vol:'Shared sound',sh_preview:'Your preview',sh_badge:'LIVE',sh_title:'Share your screen',sh_pick:'Choose the screen or window you want to share',sh_screens:'Screens',sh_windows:'Windows',sh_screen_n:'Screen {n}',sh_none:'No screens available to share',sh_err:'Could not start screen sharing',sh_live:'Screen sharing',sh_mute:'Mute sound',sh_unmute:'Unmute sound',sh_noaudio:'No sound in this share',sh_stop:'Stop sharing',sh_started:'Screen sharing started',sh_stopped:'Sharing stopped',sh_muted_tag:'Sound muted',
  
  
  

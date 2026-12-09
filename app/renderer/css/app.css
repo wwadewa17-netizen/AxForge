@@ -931,3 +931,67 @@ input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;b
 .vcall.has-share .vt-vol{display:none}
 .vcall.has-share .shs-v{max-height:52vh}
 @media(max-width:700px){.shs-v{max-height:40vh}.shs-vol input{width:72px}}
+
+/* ===================== Room screen (1.8): clearer account pictures, controls at the bottom, speaker between the shared screen and the controls ===================== */
+.vcall{padding-bottom:26px}
+.vc-body{flex:1;min-height:0;display:flex;flex-direction:column}
+.vc-stage{flex:1;min-height:0}
+.vc-tiles{flex:1;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.vc-tiles[data-n="1"]{grid-template-columns:minmax(260px,380px)}
+.vc-tiles[data-n="2"]{grid-template-columns:repeat(2,minmax(220px,340px))}
+.vt{gap:12px;padding:30px 14px 20px}
+.vt-av{width:132px;height:132px;font-size:48px;letter-spacing:1px;border:4px solid rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(0,0,0,.25),0 14px 30px rgba(0,0,0,.4)}
+.vt-ring{inset:-11px;border-width:4px}
+.vt-name{font-size:16.5px}
+.vt-st{min-height:18px}
+.vt.muted .vt-av{filter:saturate(.6) brightness(.92)}
+/* the control bar sits low, with some air under it */
+.vc-ctl{margin-top:auto;bottom:22px;margin-bottom:6px}
+.vc-stage>.vc-tiles{margin-bottom:34px}
+/* speaker spotlight: only while a screen is shared */
+.vc-spot{display:none}
+.vcall.has-share .vc-spot{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 0 4px;margin-top:auto;transition:.2s}
+.vcall.has-share .vc-spot .vt-av{width:112px;height:112px;font-size:40px}
+.vcall.has-share .vc-spot .vt-ring{opacity:0;transform:scale(.9)}
+.vcall.has-share .vc-spot.speaking .vt-ring{opacity:1;transform:scale(1)}
+.vcall.has-share .vc-spot.muted .vt-av{filter:saturate(.6) brightness(.9)}
+.vcall.has-share .vc-spot .vt-name{font-size:15.5px;font-weight:800;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vcall.has-share .vc-spot .vt-name small{color:var(--mut);font-weight:600}
+.vcall.has-share .vc-ctl{margin-top:8px}
+.vcall.has-share .vc-tiles{margin-bottom:0}
+.vcall.has-share .vt-av{width:56px;height:56px;font-size:20px;border-width:3px}
+.vcall.has-share .vt-ring{inset:-7px;border-width:3px}
+@media(max-width:700px){.vt-av{width:104px;height:104px;font-size:38px}.vcall.has-share .vc-spot .vt-av{width:92px;height:92px;font-size:34px}}
+/* 1.8 — share mode: compact so picture + people + speaker + controls fit one screen */
+.vcall.has-share{gap:10px;padding-bottom:16px}
+.vcall.has-share .shs-v{max-height:40vh}
+.vcall.has-share .vc-tiles,.vcall.has-share .vc-tiles[data-n]{grid-template-columns:repeat(auto-fit,minmax(104px,132px));justify-content:center;gap:8px;flex:none}
+.vcall.has-share .vt{padding:14px 6px 8px;gap:4px;border-radius:14px}
+.vcall.has-share .vt-av{width:42px;height:42px;font-size:16px;border-width:2px}
+.vcall.has-share .vt-ring{inset:-5px;border-width:2px}
+.vcall.has-share .vt-name{font-size:11.5px}
+.vcall.has-share .vt-st{display:none}
+.vcall.has-share .vt-ic{top:5px;inset-inline-end:5px}.vcall.has-share .vt-ic i{width:20px;height:20px}
+.vcall.has-share .vc-spot{margin-top:6px;padding:2px 0}
+.vcall.has-share .vc-spot .vt-av{width:100px;height:100px;font-size:36px}
+.vcall.has-share .vc-ctl{position:relative;bottom:auto;margin-top:6px}
+.vcall.has-share .shs-v{max-height:35vh}
+.vcall.has-share .vc-spot .vt-av{width:92px;height:92px;font-size:33px}
+.vcall.has-share .vc-ctl{padding:10px 12px}
+
+/* ===================== Screen share (1.8): picker + professional full screen ===================== */
+.sh-src.on{border-color:var(--acc);background:rgba(var(--accrgb),.14);box-shadow:0 0 0 2px rgba(var(--accrgb),.4)}
+.sh-q{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px;padding:10px 13px;border-radius:14px;background:var(--panel2);border:1px solid var(--line2);font-size:13px;font-weight:700}
+.sh-q span{opacity:.7}.sh-q b{direction:ltr;color:var(--ok)}
+.vm-foot .btn:disabled{opacity:.5;cursor:not-allowed}
+/* full screen: the whole panel goes full screen so the controls stay; they fade out while the mouse is still */
+#vcShare:fullscreen{display:block;background:#000;padding:0;margin:0;width:100vw;height:100vh}
+#vcShare:fullscreen .shs{position:relative;width:100vw;height:100vh;max-width:none;margin:0;border:0;border-radius:0;box-shadow:none;background:#000}
+#vcShare:fullscreen .shs-v{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;margin:0}
+#vcShare:fullscreen .shs-v video{width:100%;height:100%;object-fit:contain}
+#vcShare:fullscreen .shs-bar{position:absolute;inset-inline:0;bottom:0;z-index:5;padding:46px 26px 22px;background:linear-gradient(0deg,rgba(0,0,0,.82),rgba(0,0,0,0));transition:opacity .3s}
+#vcShare:fullscreen .shs-tabs{position:absolute;top:0;inset-inline:0;z-index:5;justify-content:center;padding:18px 20px 40px;background:linear-gradient(180deg,rgba(0,0,0,.7),rgba(0,0,0,0));transition:opacity .3s}
+#vcShare:fullscreen .shs-tag{top:18px}
+#vcShare:fullscreen.idle{cursor:none}
+#vcShare:fullscreen.idle .shs-bar,#vcShare:fullscreen.idle .shs-tabs{opacity:0;pointer-events:none}
+#vcShare:fullscreen .shs-b,#vcShare:fullscreen .shs-vol,#vcShare:fullscreen .shs-tab{background:rgba(20,24,40,.8);backdrop-filter:blur(8px);color:#fff}
