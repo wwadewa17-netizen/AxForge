@@ -137,13 +137,14 @@ const CHAT=(()=>{
     el.innerHTML='<header class="cm-h"><div class="cm-hi">'+ic('chat')+'</div><div class="grow"><b>'+esc(t('chat_title'))+'</b><small id="cmSub"></small></div>'
       +'<button class="cm-hb'+(soundOn()?'':' off')+'" data-cact="sound" title="'+esc(t('chat_sound'))+'">'+ic('bell')+'</button>'
       +'<button class="cm-hb" data-cact="clear" title="'+esc(t('chat_clear'))+'">'+ic('refresh')+'</button>'
-      +'<button class="cm-hb" data-cact="close" title="'+esc(t('chat_close'))+'">'+ic('close')+'</button></header>'
+      +'<button class="cm-hb cm-x" data-cact="close" title="'+esc(t('chat_close'))+'">'+ic('close')+'</button></header>'
       +'<div class="cm-list" id="cmList"></div>'
       +'<div class="cm-typing" id="cmTyping"></div>'
       +'<div class="cm-quick" id="cmQuick">'+['chat_q1','chat_q2','chat_q3','chat_q4','chat_q5'].map(k=>'<button data-q="'+k+'">'+esc(t(k))+'</button>').join('')+'</div>'
       +'<div class="cm-emoji hidden" id="cmEmoji">'+EMOJI.map(e=>'<button data-em="'+e+'">'+e+'</button>').join('')+'</div>'
       +'<div class="cm-comp"><button class="cm-eb" data-cact="emoji" title="'+esc(t('chat_emoji'))+'">😊</button>'
       +'<textarea id="cmInput" rows="1" maxlength="'+MAX_LEN+'" spellcheck="false" placeholder="'+esc(t('chat_ph'))+'"></textarea>'
+      +'<button class="cm-share'+(ctx&&ctx.sharing&&ctx.sharing()?' on':'')+'" data-cact="share" title="'+esc(t('chat_share'))+'">'+ic('share')+'</button>'
       +'<button class="cm-send" data-cact="send" title="'+esc(t('chat_send'))+'">'+ic('send')+'</button></div>'
       +'<div class="cm-foot"><span>'+esc(t('chat_e2e'))+'</span><span id="cmCnt"></span></div>';
     const inp=$c('#cmInput'); if(inp){ inp.value=draft; autosize(inp); }
@@ -170,7 +171,7 @@ const CHAT=(()=>{
   }
   const toggle=()=>setOpen(!open);
   const isOpen=()=>open;
-  function afterBuild(){ const el=$c('#vChat'); if(!el) return; el.classList.toggle('hidden',!open); const call=$c('#vCall'); if(call) call.classList.toggle('chat-on',open); if(open) render(); badge(); }
+  function afterBuild(){ const el=$c('#vChat'); if(!el) return; if(!open){ open=true; unread=0; stickBottom=true; } el.classList.toggle('hidden',!open); const call=$c('#vCall'); if(call) call.classList.toggle('chat-on',open); if(open) render(); badge(); }
   function unreadCount(){ return unread; }
 
   /* ---------- delegated events (bound once on document; the chat markup is rebuilt freely) ---------- */
@@ -186,6 +187,7 @@ const CHAT=(()=>{
       if(a){
         const k=a.dataset.cact;
         if(k==='send') sendFromInput();
+        else if(k==='share'){ try{ ctx.share&&ctx.share(); }catch(err){} }
         else if(k==='close') setOpen(false);
         else if(k==='emoji'){ emojiOn=!emojiOn; const em=$c('#cmEmoji'); if(em) em.classList.toggle('hidden',!emojiOn); }
         else if(k==='sound'){ const v=!soundOn(); ctx.setCfg({chatSound:v}); a.classList.toggle('off',!v); }
@@ -207,7 +209,6 @@ const CHAT=(()=>{
     });
     document.addEventListener('keydown',e=>{
       if(e.target.id==='cmInput'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); sendFromInput(); }
-      else if(e.target.id==='cmInput'&&e.key==='Escape'){ setOpen(false); }
     });
   }
   bindOnce();

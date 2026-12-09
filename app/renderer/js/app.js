@@ -7,7 +7,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const fmt=n=>Number(n).toLocaleString('en-US');
 const ic=n=>'<i class="ico">'+(ICONS[n]||'')+'</i>';
 
-let SET={theme:'dark',bgHue:null,lang:'ar',sound:{enabled:true,volume:.6,hover:true},notifyFree:true,closeToTray:false};
+let SET={theme:'dark',bgHue:null,lang:'ar',sound:{enabled:true,volume:.6,hover:true},notifyFree:true,notifyNew:true,closeToTray:false};
 let lang='ar', theme='dark';
 const saveSet=patch=>{ try{ return gv.settings.set(patch); }catch(e){ return null; } };
 function t(k,v){ let s=(I18N[lang]&&I18N[lang][k]); if(s==null) s=I18N.ar[k]; if(s==null) s=k; if(v) Object.keys(v).forEach(x=>{s=s.split('{'+x+'}').join(v[x]);}); return s; }
@@ -24,7 +24,22 @@ function toast(msg,kind,sfx){
   setTimeout(()=>{el.style.opacity='0';el.style.transition='.4s';setTimeout(()=>el.remove(),400);},4800);
 }
 // graceful image fallback (no inline handlers: CSP forbids them)
-document.addEventListener('error',e=>{ const i=e.target; if(i&&i.tagName==='IMG'&&i.dataset.fb&&!i.dataset.fbd){ i.dataset.fbd='1'; i.src=i.dataset.fb; } },true);
+const BADIMG=new Set();                                  // game keys whose picture failed everywhere: they are removed from every list
+function dropBroken(i){
+  const c=i.closest&&i.closest('.card,.free-card,.art-card'); if(!c) return;
+  if(c.dataset.k) BADIMG.add(c.dataset.k);
+  const inGrid=c.classList.contains('card');
+  c.remove();
+  if(inGrid){ if(state&&state.items) state.items=state.items.filter(x=>!BADIMG.has(x.key)); clearTimeout(dropBroken.t); dropBroken.t=setTimeout(()=>{ try{ refreshMeta(); }catch(e){} },120); }
+  else if(c.classList.contains('free-card')){ try{ epicFree.now=epicFree.now.filter(x=>!BADIMG.has(x.key)); epicFree.soon=epicFree.soon.filter(x=>!BADIMG.has(x.key)); $('#freeSec').classList.toggle('hidden',!epicFree.now.length); badges(); }catch(e){} }
+}
+function imgFailed(i){
+  if(!i||i.tagName!=='IMG') return;
+  if(i.dataset.fb&&!i.dataset.fbd){ i.dataset.fbd='1'; i.src=i.dataset.fb; return; }
+  dropBroken(i);
+}
+document.addEventListener('error',e=>imgFailed(e.target),true);
+document.addEventListener('load',e=>{ const i=e.target; if(i&&i.tagName==='IMG'&&i.naturalWidth<=2&&i.closest&&i.closest('.card,.free-card,.art-card')) imgFailed(i); },true);   // 1x1 placeholders count as 'no picture'
 
 /* ================= i18n / theme ================= */
 function paintIcons(){ $$('[data-ic]').forEach(e=>{ if(!e.dataset.done){ e.innerHTML=ICONS[e.dataset.ic]||''; e.dataset.done='1'; } }); }
@@ -285,7 +300,7 @@ async function doSearch(reset){
   });
   const mixed=[];
   for(let i=0;i<Math.max(st.length,ep.length);i++){ if(st[i]) mixed.push(st[i]); if(ep[i]) mixed.push(ep[i]); }
-  mixed.forEach(it=>{ if(!state.seen.has(it.key)){ state.seen.add(it.key); state.items.push(it); reg.set(it.key,it); } });
+  mixed.forEach(it=>{ if(!(it.img||it.img2)||BADIMG.has(it.key)) return; if(!state.seen.has(it.key)){ state.seen.add(it.key); state.items.push(it); reg.set(it.key,it); } });
   state.loading=false; render();
   if(!state.searched&&state.source==='all'&&state.items.length&&!homeTrend.length) homeTrend=state.items.slice(0,8);
   renderHome(); renderGNotice();
@@ -343,11 +358,16 @@ function resTitle(){
   return t('res_trending');
 }
 function renderFree(){
-  $('#freeRow').innerHTML=epicFree.now.map(freeCard).join('');
+  $('#freeRow').innerHTML=epicFree.now.filter(i=>!BADIMG.has(i.key)&&(i.img||i.img2)).map(freeCard).join('');
   $('#freeSec').classList.toggle('hidden',state.searched||!epicFree.now.length||state.source==='steam');
   badges(); renderHome();
 }
 function badges(){ ['#epicBadge','#tabBadge'].forEach(id=>{ const b=$(id); b.textContent=epicFree.now.length; b.classList.toggle('hidden',!epicFree.now.length); }); }
+function refreshMeta(n){
+  if(n==null) n=document.querySelectorAll('#grid .card:not(.skel)').length;
+  const total=(state.source!=='epic'?state.steam.total:0)+(state.source!=='steam'?state.epic.total:0);
+  $('#meta').textContent=total?t('shown_of',{n:fmt(n),t:fmt(Math.max(total,n))}):t('shown',{n:fmt(n)});
+}
 function render(){
   const g=$('#grid'),more=$('#moreBtn');
   $('#resTitle').textContent=resTitle();
@@ -360,10 +380,9 @@ function render(){
       :'<div class="state" style="grid-column:1/-1"><div class="big">🔎</div><h4>'+t('empty_t')+'</h4><p>'+t('empty_m')+'</p></div>';
     $('#meta').textContent='';more.classList.add('hidden');return;
   }
-  const list=sortItems(state.items.slice());
+  const list=sortItems(state.items.filter(i=>!BADIMG.has(i.key)));
   g.innerHTML=list.map(card).join('');
-  const total=(state.source!=='epic'?state.steam.total:0)+(state.source!=='steam'?state.epic.total:0);
-  $('#meta').textContent=total?t('shown_of',{n:fmt(list.length),t:fmt(total)}):t('shown',{n:fmt(list.length)});
+  refreshMeta(list.length);
   const can=!((state.source==='epic'||state.steam.done)&&(state.source==='steam'||state.epic.done));
   more.classList.toggle('hidden',!can); more.disabled=state.loading;
   more.innerHTML=state.loading?'<span class="spin"></span> '+t('loading'):t('more');
@@ -678,8 +697,8 @@ function syncSetNav(){
   set('snLang',lang==='ar'?'\u0627\u0644\u0639\u0631\u0628\u064a\u0629':'English');
   const so=!!(SET.sound&&SET.sound.enabled);
   set('snSound',esc(t(so?'sn_on':'sn_off')),so?'ok':'off');
-  const n=(SET.notifyFree?1:0)+(SET.closeToTray?1:0);
-  set('snApp',n+'/2',n?'ok':'off');
+  const n=(SET.notifyFree?1:0)+(SET.notifyNew!==false?1:0)+(SET.closeToTray?1:0);
+  set('snApp',n+'/3',n?'ok':'off');
   set('snDiag','');
   if(!(UPD&&(UPD.state==='available'||UPD.state==='ready'))) set('snUpdates',esc(($('#railVer')||{}).textContent||''));
   const v=($('#railVer')||{}).textContent||''; set('snAbout',esc(v));
@@ -851,7 +870,7 @@ function setLang(v){
 }
 function syncSettingsUI(){ try{ syncSetNav(); }catch(e){} try{ AXUI.sync(); }catch(e){}
   const sw=(id,on)=>{ const e=$(id); e.classList.toggle('on',!!on); e.setAttribute('aria-checked',on?'true':'false'); };
-  sw('#swSound',SET.sound.enabled); sw('#swHover',SET.sound.hover); sw('#swNotify',SET.notifyFree); sw('#swTray',SET.closeToTray); sw('#swUpd',SET.autoUpdate!==false);
+  sw('#swSound',SET.sound.enabled); sw('#swHover',SET.sound.hover); sw('#swNotify',SET.notifyFree); sw('#swNotifyNew',SET.notifyNew!==false); sw('#swTray',SET.closeToTray); sw('#swUpd',SET.autoUpdate!==false);
   const v=Math.round(SET.sound.volume*100); const r=$('#vol'); r.value=v; r.style.setProperty('--v',v+'%');
 }
 async function runDiag(){
@@ -965,6 +984,7 @@ function bind(){
   toggle('#swSound',on=>{ SET.sound.enabled=on; SFX.configure({enabled:on}); saveSet({sound:{enabled:on}}); if(on) SFX.init(); });
   toggle('#swHover',on=>{ SET.sound.hover=on; SFX.configure({hover:on}); saveSet({sound:{hover:on}}); });
   toggle('#swNotify',on=>{ SET.notifyFree=on; saveSet({notifyFree:on}); });
+  toggle('#swNotifyNew',on=>{ SET.notifyNew=on; saveSet({notifyNew:on}); });
   toggle('#swTray',on=>{ SET.closeToTray=on; saveSet({closeToTray:on}); });
   toggle('#swUpd',on=>{ SET.autoUpdate=on; saveSet({autoUpdate:on}); });
   $('#ubBtn').addEventListener('click',()=>{ if(inVoice()||!(UPD.info&&UPD.info.canUpdate)) openModal('ask'); else updGo(); });
@@ -977,7 +997,8 @@ function bind(){
   });
   $$('[data-test]').forEach(b=>b.addEventListener('click',()=>SFX.play(b.dataset.test)));
   $('#diagBtn').onclick=runDiag;
-  gv.onNavigate(v=>{ if(v==='epic'){ state.tab='free'; showView('games'); } });
+  $('#notifyTest').addEventListener('click',async()=>{ let ok=false; try{ ok=await gv.notifyTest(); }catch(e){} toast(t(ok?'app_test_ok':'app_test_fail'),ok?'ok':'bad'); });
+  gv.onNavigate(v=>{ if(v==='epic'){ state.tab='free'; showView('games'); } else if(v==='games'||v==='voice'||v==='home'||v==='settings') showView(v); });
 }
 
 /* ================= boot ================= */

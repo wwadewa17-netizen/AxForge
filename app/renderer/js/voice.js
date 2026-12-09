@@ -10,25 +10,71 @@ const VOICE=(()=>{
 
   /* Add a game: id (letters/digits), English name, Arabic name, two colours, emoji,
      steam = Steam app id(s) (artwork from Steam's CDN), epic = Epic store search word (artwork from Epic when it is not on Steam). */
-  const GAMES=[
-    {id:'fortnite',    n:'Fortnite',            ar:'فورتنايت',            c:['#7c3aed','#22d3ee'],e:'🪂',epic:'Fortnite'},
-    {id:'rocketleague',n:'Rocket League',       ar:'روكت ليق',            c:['#0a5bff','#ff8a1f'],e:'🚀',steam:[252950],epic:'Rocket League'},
-    {id:'valorant',    n:'Valorant',            ar:'فالورانت',            c:['#ff4655','#7a1c2a'],e:'🎯'},
-    {id:'cs2',         n:'Counter-Strike 2',    ar:'كاونتر سترايك 2',     c:['#f59e0b','#1f2937'],e:'💣',steam:[730]},
-    {id:'cod',         n:'Call of Duty',        ar:'كول أوف ديوتي',       c:['#16a34a','#0f172a'],e:'🎖️',steam:[1962663,2933620]},
-    {id:'apex',        n:'Apex Legends',        ar:'أبكس ليجندز',         c:['#ef4444','#7f1d1d'],e:'🦅',steam:[1172470]},
-    {id:'pubg',        n:'PUBG',                ar:'ببجي',                c:['#f59e0b','#92400e'],e:'🪖',steam:[578080]},
-    {id:'lol',         n:'League of Legends',   ar:'ليج أوف ليجندز',      c:['#0ea5e9','#1e3a8a'],e:'⚔️'},
-    {id:'overwatch',   n:'Overwatch 2',         ar:'أوفرواتش 2',          c:['#f97316','#1d4ed8'],e:'🦸',steam:[2357570]},
-    {id:'r6',          n:'Rainbow Six Siege',   ar:'رينبو سيكس سيج',      c:['#3b82f6','#0f172a'],e:'🛡️',steam:[359550]},
-    {id:'minecraft',   n:'Minecraft',           ar:'ماين كرافت',          c:['#22c55e','#78350f'],e:'⛏️'},
-    {id:'gta',         n:'GTA V',               ar:'جي تي أي 5',          c:['#84cc16','#047857'],e:'🚓',steam:[271590]},
-    {id:'roblox',      n:'Roblox',              ar:'روبلوكس',             c:['#ef4444','#374151'],e:'🧱'},
-    {id:'fc',          n:'EA FC',               ar:'إي إيه إف سي',        c:['#10b981','#065f46'],e:'⚽',steam:[3405690,2669320,2195250]},
-    {id:'amongus',     n:'Among Us',            ar:'أمونج أس',            c:['#f43f5e','#4c1d95'],e:'🛸',steam:[945360]},
-    {id:'other',       n:'Other games',         ar:'ألعاب أخرى',          c:['#7c6cff','#22d3ee'],e:'🎮'}
+  /* loc:1 = a bundled cover exists in img/games/.  A game with no picture at all (no Steam/Epic art and no bundled cover) is never shown. */
+  const ALL_GAMES=[
+    {id:'talk',        n:'Talk',                ar:'التكلم',              c:['#ec4899','#7c3aed'],e:'🎙️',loc:1},
+    {id:'fortnite',    n:'Fortnite',            ar:'فورتنايت',            c:['#7c3aed','#22d3ee'],e:'🪂',epic:'Fortnite',loc:1},
+    {id:'chatting',    n:'Just Chatting',       ar:'دردشة',               c:['#14b8a6','#6366f1'],e:'💬',loc:1},
+    {id:'rocketleague',n:'Rocket League',       ar:'روكت ليق',            c:['#0a5bff','#ff8a1f'],e:'🚀',steam:[252950],epic:'Rocket League',loc:1},
+    {id:'valorant',    n:'Valorant',            ar:'فالورانت',            c:['#ff4655','#7a1c2a'],e:'🎯',loc:1},
+    {id:'cs2',         n:'Counter-Strike 2',    ar:'كاونتر سترايك 2',     c:['#f59e0b','#1f2937'],e:'💣',steam:[730],loc:1},
+    {id:'cod',         n:'Call of Duty',        ar:'كول أوف ديوتي',       c:['#16a34a','#0f172a'],e:'🎖️',steam:[1962663,2933620],loc:1},
+    {id:'apex',        n:'Apex Legends',        ar:'أبكس ليجندز',         c:['#ef4444','#7f1d1d'],e:'🦅',steam:[1172470],loc:1},
+    {id:'pubg',        n:'PUBG',                ar:'ببجي',                c:['#f59e0b','#92400e'],e:'🪖',steam:[578080],loc:1},
+    {id:'lol',         n:'League of Legends',   ar:'ليج أوف ليجندز',      c:['#0ea5e9','#1e3a8a'],e:'⚔️',loc:1},
+    {id:'overwatch',   n:'Overwatch 2',         ar:'أوفرواتش 2',          c:['#f97316','#1d4ed8'],e:'🦸',steam:[2357570],loc:1},
+    {id:'r6',          n:'Rainbow Six Siege',   ar:'رينبو سيكس سيج',      c:['#3b82f6','#0f172a'],e:'🛡️',steam:[359550],loc:1},
+    {id:'minecraft',   n:'Minecraft',           ar:'ماين كرافت',          c:['#22c55e','#78350f'],e:'⛏️',loc:1},
+    {id:'gta',         n:'GTA V',               ar:'جي تي أي 5',          c:['#84cc16','#047857'],e:'🚓',steam:[271590],loc:1},
+    {id:'roblox',      n:'Roblox',              ar:'روبلوكس',             c:['#ef4444','#374151'],e:'🧱',loc:1},
+    {id:'fc',          n:'EA FC',               ar:'إي إيه إف سي',        c:['#10b981','#065f46'],e:'⚽',steam:[3405690,2669320,2195250],loc:1},
+    {id:'amongus',     n:'Among Us',            ar:'أمونج أس',            c:['#f43f5e','#4c1d95'],e:'🛸',steam:[945360],loc:1},
+    /* ---- more games (artwork comes from Steam; a game whose picture can't be found is removed from the list) ---- */
+    {id:'dota2',       n:'Dota 2',              ar:'دوتا 2',              c:['#b91c1c','#111827'],e:'🗡️',steam:[570]},
+    {id:'tf2',         n:'Team Fortress 2',     ar:'تيم فورترس 2',        c:['#ea580c','#1e3a8a'],e:'🔫',steam:[440]},
+    {id:'rust',        n:'Rust',                ar:'راست',                c:['#b45309','#292524'],e:'🏚️',steam:[252490]},
+    {id:'destiny2',    n:'Destiny 2',           ar:'ديستني 2',            c:['#6366f1','#0f172a'],e:'🌌',steam:[1085660]},
+    {id:'warframe',    n:'Warframe',            ar:'وورفريم',             c:['#0891b2','#1e1b4b'],e:'🥷',steam:[230410]},
+    {id:'helldivers2', n:'Helldivers 2',        ar:'هيل ديفرز 2',         c:['#eab308','#1c1917'],e:'🪂',steam:[553850]},
+    {id:'marvelrivals',n:'Marvel Rivals',       ar:'مارفل رايفلز',        c:['#dc2626','#1e40af'],e:'🦸',steam:[2767030]},
+    {id:'thefinals',   n:'THE FINALS',          ar:'ذا فاينلز',           c:['#f59e0b','#7f1d1d'],e:'🏆',steam:[2073850]},
+    {id:'deltaforce',  n:'Delta Force',         ar:'دلتا فورس',           c:['#65a30d','#1c1917'],e:'🎖️',steam:[2507950]},
+    {id:'bf2042',      n:'Battlefield 2042',    ar:'باتلفيلد 2042',       c:['#0ea5e9','#0f172a'],e:'🚁',steam:[1517290]},
+    {id:'l4d2',        n:'Left 4 Dead 2',       ar:'ليفت فور ديد 2',      c:['#b91c1c','#1c1917'],e:'🧟',steam:[550]},
+    {id:'dbd',         n:'Dead by Daylight',    ar:'ديد باي ديلايت',      c:['#991b1b','#0c0a09'],e:'🔪',steam:[381210]},
+    {id:'phasmo',      n:'Phasmophobia',        ar:'فاسموفوبيا',          c:['#4f46e5','#0f172a'],e:'👻',steam:[739630]},
+    {id:'lethal',      n:'Lethal Company',      ar:'ليثال كومباني',       c:['#f97316','#1c1917'],e:'👾',steam:[1966720]},
+    {id:'contentwarn', n:'Content Warning',     ar:'كونتنت وورنينج',      c:['#e11d48','#1e1b4b'],e:'📹',steam:[2881650]},
+    {id:'palworld',    n:'Palworld',            ar:'بال وورلد',           c:['#16a34a','#0369a1'],e:'🐾',steam:[1623730]},
+    {id:'ark',         n:'ARK: Survival Evolved',ar:'آرك',                c:['#15803d','#78350f'],e:'🦖',steam:[346110]},
+    {id:'valheim',     n:'Valheim',             ar:'فالهايم',             c:['#0e7490','#1c1917'],e:'🛡️',steam:[892970]},
+    {id:'seaofthieves',n:'Sea of Thieves',      ar:'سي أوف ثيفز',         c:['#0891b2','#92400e'],e:'🏴‍☠️',steam:[1172620]},
+    {id:'terraria',    n:'Terraria',            ar:'تيراريا',             c:['#16a34a','#1e3a8a'],e:'🌳',steam:[105600]},
+    {id:'stardew',     n:'Stardew Valley',      ar:'ستاردو فالي',         c:['#84cc16','#b45309'],e:'🌾',steam:[413150]},
+    {id:'fallguys',    n:'Fall Guys',           ar:'فول جايز',            c:['#ec4899','#f59e0b'],e:'🫘',steam:[1097150]},
+    {id:'deeprock',    n:'Deep Rock Galactic',  ar:'ديب روك جالاكتيك',    c:['#f59e0b','#1c1917'],e:'⛏️',steam:[548430]},
+    {id:'overcooked2', n:'Overcooked! 2',       ar:'أوفركوكد 2',          c:['#f97316','#be123c'],e:'🍳',steam:[728880]},
+    {id:'ittakestwo',  n:'It Takes Two',        ar:'إت تيكس تو',          c:['#f59e0b','#be185d'],e:'💞',steam:[1426210]},
+    {id:'gmod',        n:"Garry's Mod",         ar:'جاريز مود',           c:['#0ea5e9','#0f172a'],e:'🔧',steam:[4000]},
+    {id:'eldenring',   n:'Elden Ring',          ar:'إلدن رينج',           c:['#ca8a04','#1c1917'],e:'💍',steam:[1245620]},
+    {id:'brawlhalla',  n:'Brawlhalla',          ar:'برولهالا',            c:['#2563eb','#7c3aed'],e:'🥊',steam:[291550]},
+    {id:'naraka',      n:'NARAKA: BLADEPOINT',  ar:'ناراكا',              c:['#dc2626','#1c1917'],e:'⚔️',steam:[1203220]},
+    {id:'warthunder',  n:'War Thunder',         ar:'وور ثاندر',           c:['#65a30d','#1f2937'],e:'✈️',steam:[236390]},
+    {id:'aoe2',        n:'Age of Empires II',   ar:'عصر الإمبراطوريات 2', c:['#b45309','#1e3a8a'],e:'🏰',steam:[813780]},
+    {id:'poe',         n:'Path of Exile',       ar:'باث أوف إكسايل',      c:['#a16207','#1c1917'],e:'🔮',steam:[238960]},
+    {id:'payday2',     n:'PAYDAY 2',            ar:'بايداي 2',            c:['#dc2626','#1c1917'],e:'💰',steam:[218620]},
+    {id:'zomboid',     n:'Project Zomboid',     ar:'بروجكت زومبويد',      c:['#65a30d','#1c1917'],e:'🧟',steam:[108600]},
+    {id:'sevendays',   n:'7 Days to Die',       ar:'سفن دايز تو داي',     c:['#b45309','#1c1917'],e:'🪓',steam:[251570]},
+    {id:'raft',        n:'Raft',                ar:'رافت',                c:['#0ea5e9','#0f766e'],e:'🛶',steam:[648800]},
+    {id:'subnautica',  n:'Subnautica',          ar:'سابناوتيكا',          c:['#0891b2','#1e3a8a'],e:'🌊',steam:[264710]},
+    {id:'ets2',        n:'Euro Truck Simulator 2',ar:'يورو تراك سيميوليتر 2',c:['#2563eb','#1f2937'],e:'🚚',steam:[227300]},
+    {id:'unturned',    n:'Unturned',            ar:'أنتيرند',             c:['#16a34a','#92400e'],e:'🧍',steam:[304930]},
+    {id:'paladins',    n:'Paladins',            ar:'بالادينز',            c:['#f59e0b','#7c3aed'],e:'🛡️',steam:[444090]},
+    {id:'other',       n:'Other games',         ar:'ألعاب أخرى',          c:['#7c6cff','#22d3ee'],e:'🎮',loc:1}
   ];
-  const gOf=id=>GAMES.find(g=>g.id===id)||GAMES[GAMES.length-1];
+  const GAMES=ALL_GAMES.filter(g=>g.loc||g.steam||g.epic);   // never list a game that has no picture
+  const DEAD=new Set();                                       // games whose picture could not be loaded this session: hidden
+  const gOf=id=>ALL_GAMES.find(g=>g.id===id)||ALL_GAMES[ALL_GAMES.length-1];
   const gName=g=>lang==='ar'?g.ar:g.n;
   const gStyle=g=>'--c1:'+g.c[0]+';--c2:'+g.c[1];
 
@@ -74,7 +120,12 @@ const VOICE=(()=>{
   const artDynOf=g=>artDyn[g.id]||(artDyn[g.id]=artDynamic(g));
   /* bundled covers (img/games/<id>.svg + <id>-wide.svg): every game always has a picture, even offline or when Steam/Epic art is missing */
   const localArt=(g,kind)=>'img/games/'+g.id+(kind==='hero'?'-wide':'')+'.svg';
+  function dropGame(img){                              // no picture anywhere -> the game is removed from the list
+    const card=img.closest&&img.closest('.vg'); img.remove();
+    if(card){ DEAD.add(img.dataset.g); card.remove(); }
+  }
   function artLocal(img){                              // last resort: the bundled cover (once), then give up
+    if(!gOf(img.dataset.g).loc){ dropGame(img); return; }
     if(img._loc){ img.remove(); return; }
     img._loc=true; img.src=localArt(gOf(img.dataset.g),img.dataset.k);
   }
@@ -471,7 +522,7 @@ const VOICE=(()=>{
   function teardownCall(keepMic){
     [...peers.keys()].forEach(dropPeer); peers.clear();
     clearInterval(clockT); clearInterval(speakT); clearInterval(statT); clockT=speakT=statT=null; spk.clear();
-    room=null; CHAT.reset(); local.muted=local.deafened=false;
+    room=null; CHAT.reset(); SHARE.stop(true); local.muted=local.deafened=false;
     if(!keepMic){ releaseMic(); local.noMic=false; }
     renderBar(); setBadge();
   }
@@ -534,8 +585,9 @@ const VOICE=(()=>{
     const el=$('#vLobby'); if(!el) return;
     if(el.dataset.lang!==lang||!el.firstChild){
       el.dataset.lang=lang;
-      el.innerHTML='<div class="sec-h"><i class="bar"></i><h3>'+esc(t('v_lobby_h'))+'</h3><span class="mt">'+esc(t('v_lobby_d'))+'</span></div><section class="vgrid">'
-        +GAMES.map(g=>'<button class="vg" data-g="'+g.id+'" style="'+gStyle(g)+'">'
+      el.innerHTML='<div class="sec-h"><i class="bar"></i><h3>'+esc(t('v_lobby_h'))+'</h3><span class="mt">'+esc(t('v_lobby_d'))+'</span></div>'
+        +'<div class="vtools"><label class="vsearch">'+ic('search')+'<input id="vLobbyFind" type="text" autocomplete="off" spellcheck="false" placeholder="'+esc(lang==='ar'?'ابحث عن لعبة…':'Search a game…')+'"></label></div><section class="vgrid">'
+        +GAMES.filter(g=>!DEAD.has(g.id)).map(g=>'<button class="vg" data-g="'+g.id+'" style="'+gStyle(g)+'">'
           +'<div class="vg-cover">'+artImg(g,'card')+'<span class="vg-emoji">'+g.e+'</span><span class="vg-wm">'+esc(gName(g))+'</span>'
           +'<span class="vg-count"><i class="dot idle"></i><span></span></span></div>'
           +'<div class="vg-body"><h4>'+esc(gName(g))+'</h4><p></p></div></button>').join('')+'</section>';
@@ -546,9 +598,16 @@ const VOICE=(()=>{
       const s=(stats.g&&stats.g[g.id])||{p:0,r:0}, live=s.p>0;
       b.querySelector('.vg-count .dot').classList.toggle('idle',!live);
       b.querySelector('.vg-count span').textContent=live?t('v_g_players',{n:s.p}):t('v_g_quiet');
-      b.querySelector('.vg-body p').textContent=t('v_g_rooms',{n:s.r});
+      b.querySelector('.vg-body p').textContent=(g.id==='talk'?(lang==='ar'?'للتكلم فقط · ':'Talk only · '):(g.id==='chatting'?(lang==='ar'?'دردشة وسوالف · ':'Just chatting · '):''))+t('v_g_rooms',{n:s.r});
     });
+    lobbyFind();
   }
+  function lobbyFind(){                                // search box above the games
+    const el=$('#vLobby'), inp=el&&el.querySelector('#vLobbyFind'); if(!inp) return;
+    const q=inp.value.trim().toLowerCase();
+    el.querySelectorAll('.vg').forEach(b=>{ const g=gOf(b.dataset.g); b.classList.toggle('hidden',!!q&&!(g.n.toLowerCase().includes(q)||g.ar.includes(q))); });
+  }
+  window.addEventListener('online',()=>{ DEAD.clear(); const el=$('#vLobby'); if(el){ el.innerHTML=''; if(ui.mode==='lobby') renderLobby(); } });
   function openGame(id){
     ui.game=id; ui.mode='game'; ui.filter=''; rooms=[];
     send({t:'watch',game:id}); renderMain(); $('#stage').scrollTo({top:0,behavior:'instant'});
@@ -629,7 +688,6 @@ const VOICE=(()=>{
     }).join('');
     ctl.innerHTML='<button class="vcb'+(local.muted?' off':'')+'" data-act="mute">'+ic(local.muted?'micoff':'mic')+'<span>'+esc(local.muted?t('v_unmute'):t('v_mute'))+'</span></button>'
       +'<button class="vcb'+(local.deafened?' off':'')+'" data-act="deaf">'+ic(local.deafened?'deaf':'headset')+'<span>'+esc(local.deafened?t('v_undeafen'):t('v_deafen'))+'</span></button>'
-      +'<button class="vcb chat'+(CHAT.isOpen()?' on':'')+'" data-act="chat">'+ic('chat')+'<span>'+esc(t('chat_btn'))+'</span><b class="cm-badge hidden" data-chatbadge></b></button>'
       +'<button class="vcb leave" data-act="leave">'+ic('phoneoff')+'<span>'+esc(t('v_leave'))+'</span></button>';
     CHAT.badge();
   }
@@ -750,6 +808,7 @@ const VOICE=(()=>{
     root.addEventListener('load',e=>{ const i=e.target; if(i&&i.classList&&i.classList.contains('gart')) artLoaded(i); },true);
     root.addEventListener('input',e=>{
       if(e.target.id==='vgFilter'){ ui.filter=e.target.value; renderRooms(); }
+      else if(e.target.id==='vLobbyFind') lobbyFind();
       else if(e.target.id==='vgCode'){ e.target.value=cleanCode(e.target.value); }
       else if(e.target.dataset&&e.target.dataset.vol){ const p=peers.get(e.target.dataset.vol); if(p){ p.vol=e.target.value/100; if(!AXA.setPeerVol(p.id,e.target.value,p.name)&&p.audio) p.audio.volume=Math.min(1,p.vol); const o=e.target.nextElementSibling; if(o) o.textContent=Math.round(e.target.value)+'%'; try{ AXUI.syncPeers(); }catch(err){} } }
     });
@@ -783,7 +842,8 @@ const VOICE=(()=>{
 
   /* ================= public API (called by app.js) ================= */
   function init(){
-    CHAT.init({me:myName,id:()=>myId,room:()=>room,peers:()=>[...peers.values()],cfg,setCfg,relay:(to,o)=>send({t:'signal',to,data:{chat:o}})});
+    CHAT.init({share:()=>SHARE.toggle(),sharing:()=>SHARE.active(),me:myName,id:()=>myId,room:()=>room,peers:()=>[...peers.values()],cfg,setCfg,relay:(to,o)=>send({t:'signal',to,data:{chat:o}})});
+    SHARE.init({open:openModal,close:closeModal,inRoom:()=>!!room});
     bind(); renderMain();
   }
   function onView(v){

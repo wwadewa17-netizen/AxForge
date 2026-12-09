@@ -262,6 +262,26 @@ const AXA = (() => {
     });
   }
 
+  /* mic test: records ~ms of what the room would hear (with my volume applied), then plays it back on the chosen speakers */
+  function recordTest(ms) {
+    return new Promise((resolve) => {
+      const a = active(), c = getCtx();
+      if (!a || !c || !bus || typeof MediaRecorder === 'undefined') { resolve(null); return; }
+      let rec; try { rec = new MediaRecorder(a.stream); } catch (e) { resolve(null); return; }
+      const parts = [];
+      rec.ondataavailable = (e) => { if (e.data && e.data.size) parts.push(e.data); };
+      rec.onstop = async () => {
+        try {
+          const buf = await c.decodeAudioData(await new Blob(parts, { type: rec.mimeType || 'audio/webm' }).arrayBuffer());
+          const src = c.createBufferSource(); src.buffer = buf; src.connect(bus.in); src.start();
+          resolve({ ms: Math.round(buf.duration * 1000) });
+        } catch (e) { resolve(null); }
+      };
+      rec.start();
+      setTimeout(() => { try { rec.stop(); } catch (e) { resolve(null); } }, ms);
+    });
+  }
+
   /* little two-tone chime to check the speakers */
   function testTone() {
     const c = getCtx(); if (!c) return;
@@ -279,7 +299,7 @@ const AXA = (() => {
   }
 
   const api = { DEF, PRESETS, Gate, calibrate, migrate, normalize, profileOf, dbOf, init, cfg, set, applyProfile, onChange: (f) => { listeners.add(f); return () => listeners.delete(f); },
-    getCtx, constraints, processMic, releaseCall, startPreview, stopPreview, isPreview, meter, calibrateMic, attachPeer, detachPeer, setPeerVol, peerPct, peerDb, setDeaf, resetPeers, testTone, devices,
+    getCtx, constraints, processMic, releaseCall, startPreview, stopPreview, isPreview, meter, calibrateMic, attachPeer, detachPeer, setPeerVol, peerPct, peerDb, setDeaf, resetPeers, testTone, recordTest, devices,
     hasCall: () => !!callChain };
   return api;
 })();

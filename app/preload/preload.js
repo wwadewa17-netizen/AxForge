@@ -22,6 +22,11 @@ contextBridge.exposeInMainWorld('gv', {
     config: () => ipcRenderer.invoke('voice:config'),
     host: () => ipcRenderer.invoke('voice:host')
   },
+  share: {
+    sources: () => ipcRenderer.invoke('share:sources'),
+    pick: (id) => ipcRenderer.invoke('share:pick', id)
+  },
+  notifyTest: () => ipcRenderer.invoke('notify:test'),
   info: () => ipcRenderer.invoke('app:info'),
   langChanged: () => ipcRenderer.send('app:lang-changed'),
   onNavigate: (cb) => ipcRenderer.on('app:navigate', (_e, view) => cb(view))

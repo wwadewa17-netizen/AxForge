@@ -1,10 +1,11 @@
 'use strict';
-const { app, BrowserWindow, ipcMain, shell, Menu, Tray, nativeImage, session, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, Menu, Tray, nativeImage, session, clipboard, Notification, desktopCapturer } = require('electron');
 const path = require('path');
 const settings = require('./settings');
 const http = require('./http');
 const epic = require('./epic');
 const updater = require('./updater');
+const newgames = require('./newgames');
 const os = require('os');
 
 const DEV = process.argv.includes('--dev');
@@ -152,6 +153,23 @@ handle('epic:free', (force) => epic.freeGames(!!force));
 handle('shell:open', (url) => safeExternal(String(url || '')));
 handle('clipboard:write', (text) => { clipboard.writeText(String(text || '')); return true; });
 updater.register(handle, () => win);          // update:check · update:run (+ event update:progress) — see main/updater.js
+handle('notify:test', () => {
+  if (!Notification.isSupported()) return false;
+  const m = settings.get().lang === 'en'
+    ? { t: 'Notification test', b: 'Notifications are working on your device ✓' }
+    : { t: 'تجربة الإشعارات', b: 'الإشعارات تعمل بشكل ممتاز على جهازك ✓' };
+  const n = new Notification({ title: m.t, body: m.b, icon: ICON });
+  n.on('click', () => showWindow());
+  n.show();
+  return true;
+});
+// Screen share: the renderer lists screens/windows, the user picks one (share:pick), then getDisplayMedia() is answered by the handler in whenReady below.
+let shareSrcId = null;
+handle('share:sources', async () => {
+  const list = await desktopCapturer.getSources({ types: ['screen', 'window'], thumbnailSize: { width: 320, height: 180 }, fetchWindowIcons: false });
+  return list.filter((x) => x.name).map((x) => ({ id: x.id, name: x.name, screen: x.id.startsWith('screen:'), thumb: x.thumbnail && !x.thumbnail.isEmpty() ? x.thumbnail.toDataURL() : '' }));
+});
+handle('share:pick', (id) => { shareSrcId = typeof id === 'string' ? id : null; return true; });
 handle('app:info', () => ({ version: updater.APP_VERSION, releaseDate: updater.APP_DATE, electron: process.versions.electron, chrome: process.versions.chrome, platform: process.platform, voicePort: VOICE_PORT }));
 
 // Voice: optional shared-server address / broker list / ICE servers (from GitHub) + a built-in LAN server that only starts if nothing else is reachable. The default serverless mode lives in renderer/js/p2p.js.
@@ -159,7 +177,7 @@ handle('voice:config', async () => { const r = await updater.voiceRemote().catch
 handle('voice:host', async () => ({ ok: await startVoiceServer(), ips: lanIps(), port: VOICE_PORT }));
 
 app.on('second-instance', () => showWindow());
-app.on('before-quit', () => { quitting = true; updater.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
+app.on('before-quit', () => { quitting = true; updater.stop(); newgames.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
 app.on('window-all-closed', () => { if (!settings.get().closeToTray || quitting) app.quit(); });
 app.on('activate', () => { if (!win) createWindow(); });
 
@@ -169,11 +187,25 @@ app.whenReady().then(() => {
   const fromApp = (url) => typeof url === 'string' && url.startsWith('file://');
   session.defaultSession.setPermissionRequestHandler((_w, permission, cb, details) => {
     const ok = fromApp(details && details.requestingUrl);
+    if (permission === 'display-capture') return cb(ok);
     cb(ok && permission === 'media' && !(details.mediaTypes || []).includes('video'));
   });
-  session.defaultSession.setPermissionCheckHandler((_w, permission, origin) => permission === 'media' && fromApp(origin));
+  session.defaultSession.setPermissionCheckHandler((_w, permission, origin) => (permission === 'media' || permission === 'display-capture') && fromApp(origin));
+  // Screen share: only our own UI, and only the source the user just picked in the in-app picker. System sound (loopback) is available on Windows.
+  session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
+    const id = shareSrcId; shareSrcId = null;
+    try {
+      if (!id || !fromApp(request.frame && request.frame.url)) return callback({});
+      const src = (await desktopCapturer.getSources({ types: ['screen', 'window'] })).find((x) => x.id === id);
+      if (!src) return callback({});
+      const out = { video: src };
+      if (process.platform === 'win32' && request.audioRequested) out.audio = 'loopback';
+      callback(out);
+    } catch (e) { callback({}); }
+  });
 
   createWindow();
   createTray();
   epic.startScheduler(() => showWindow('epic'));
+  newgames.start(() => showWindow('games'));
 });

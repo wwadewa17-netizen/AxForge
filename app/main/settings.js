@@ -12,6 +12,8 @@ const DEFAULTS = {
   voice: { server: '', name: '', micId: '', outId: '', noise: true, echo: true, agc: true },
   audio: { migrated: false, micId: '', outId: '', echo: true, noise: true, agc: true, voiceOnly: false, gate: true, gateAuto: true, gateThr: -50, leveler: true, micGain: 100, monitor: false, outVol: 100, peerVol: {}, profile: 'balanced' },
   notifyFree: true,
+  notifyNew: true,
+  seenNew: [],
   autoUpdate: true,
   closeToTray: false,
   bounds: { width: 1360, height: 860 },

@@ -5,21 +5,19 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "1.5",
+  "version": "1.6",
   "releaseDate": "2026-12-09",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 1.4",
-      "الصوتية: صورة لكل لعبة (أغلفة مدمجة تظهر دائمًا حتى بدون إنترنت، وتُستبدل بصور Steam/Epic عند توفرها)",
-      "قائمة جديدة: «الدردشة الاحترافية» داخل الغرفة الصوتية — رسائل مباشرة بين اللاعبين بدون خادم، مؤشر «يكتب…»، تفاعلات، إشارة @الاسم، روابط، ردود سريعة وعدّاد رسائل جديدة",
-      "ملف التثبيت: أيقونة صحيحة للبرنامج ومعلومات إصدار لتقليل تحذيرات الحماية"
+      "الإصدار 1.6",
+      "الإعدادات ← التطبيق: زر جديد «تجربة الإشعار» عند الإشعارات يرسل إشعار ويندوز تجريبي فورًا للتأكد أن الإشعارات تعمل",
+      "إعدادات الصوت صارت بسيطة: اختيار المايك والسماعة، مستوى صوتك ومستوى صوت الناس، وزرّين لتجربة المايك (تسجّل 4 ثواني وتسمعها) وتجربة السماعة"
     ],
     "en": [
-      "Version 1.4",
-      "Voice: a picture for every game (bundled covers that always show, even offline, replaced by Steam/Epic art when available)",
-      "New menu: \"Pro Chat\" inside the voice room - direct player-to-player messages with no server, typing indicator, reactions, @mentions, links, quick replies and an unread counter",
-      "Setup file: proper app icon and version info to reduce security warnings"
+      "Version 1.6",
+      "Settings -> App: a new \"Send test\" button next to notifications sends a test Windows notification instantly to check that notifications work",
+      "Audio settings are now simple: pick microphone and speakers, your volume and others' volume, plus two buttons to test the microphone (records 4 seconds and plays it back) and the speakers"
     ]
   }
 }
