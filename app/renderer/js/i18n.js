@@ -1,7 +1,7 @@
 "use strict";
 const I18N={
 ar:{
- nav_home:'الرئيسية',home_eyebrow:'نسخة 1.3 — متجران في مكان واحد',
+ nav_home:'الرئيسية',home_eyebrow:'نسخة 1.4 — متجران في مكان واحد',
  home_h:'عالم الألعاب كله<br><span>في مكان واحد</span>',
  home_p:'تصفّح آلاف ألعاب Steam و Epic Games، تابع الألعاب المجانية لحظة بلحظة، وقارن الأسعار والتقييمات ومواصفات التشغيل — بدون ما تفتح أي متجر.',
  home_cta:'تصفّح الألعاب',home_cta2:'ألعاب Epic المجانية',home_stores:'متصل بمتجرين رسميين',home_see_all:'عرض الكل',
@@ -213,10 +213,14 @@ ar:{
  v_e_banned:'تم طردك من هذه الغرفة مؤقتًا',
  v_e_rate:'محاولات كثيرة، انتظر قليلًا',
  v_e_busy:'الخادم مشغول، حاول لاحقًا',
+ chat_title:'الدردشة الاحترافية',chat_btn:'الدردشة',chat_sub:'{n} في الغرفة · مباشرة بين اللاعبين',chat_ph:'اكتب رسالة…  (Enter للإرسال)',chat_send:'إرسال',chat_close:'إغلاق الدردشة',chat_clear:'مسح الدردشة',chat_sound:'صوت الرسائل',chat_emoji:'الإيموجي',chat_copy:'نسخ',chat_copied:'تم نسخ الرسالة',chat_limit:'رسائلك سريعة جدًا، انتظر لحظة',
+ chat_empty_h:'ابدأ المحادثة',chat_empty_p:'الرسائل تصل مباشرة لأعضاء الغرفة فقط (بدون خادم) وتختفي عند المغادرة. اكتب @الاسم لتنبيه شخص.',
+ chat_typing1:'{n} يكتب…',chat_typingN:'{n} أشخاص يكتبون…',chat_joined:'{n} انضم للغرفة',chat_left:'{n} غادر الغرفة',chat_e2e:'🔒 مشفّرة بين اللاعبين · لا تُحفظ',
+ chat_q1:'جاهز 👍',chat_q2:'لحظة ⏳',chat_q3:'ابدأوا بدوني',chat_q4:'GG 🎉',chat_q5:'أنا معاك 💪',
  footer:'AxForge — البيانات من متجري Steam و Epic Games. الأسعار بالدولار وقد تختلف حسب منطقتك. الأسماء والعلامات ملك لأصحابها.'
 },
 en:{
- nav_home:'Home',home_eyebrow:'Version 1.3 — two stores, one place',
+ nav_home:'Home',home_eyebrow:'Version 1.4 — two stores, one place',
  home_h:'The whole gaming world<br><span>in one place</span>',
  home_p:'Browse thousands of Steam and Epic Games titles, track free games in real time, and compare prices, ratings and system requirements — without opening a single store.',
  home_cta:'Browse games',home_cta2:'Epic free games',home_stores:'Connected to two official stores',home_see_all:'See all',
@@ -428,6 +432,10 @@ en:{
  v_e_banned:'You were temporarily removed from this room',
  v_e_rate:'Too many attempts, wait a moment',
  v_e_busy:'Server busy, try again later',
+ chat_title:'Pro Chat',chat_btn:'Chat',chat_sub:'{n} in the room · direct between players',chat_ph:'Type a message…  (Enter to send)',chat_send:'Send',chat_close:'Close chat',chat_clear:'Clear chat',chat_sound:'Message sound',chat_emoji:'Emoji',chat_copy:'Copy',chat_copied:'Message copied',chat_limit:'You are sending too fast, wait a moment',
+ chat_empty_h:'Start the conversation',chat_empty_p:'Messages go straight to the people in this room (no server) and disappear when you leave. Type @name to ping someone.',
+ chat_typing1:'{n} is typing…',chat_typingN:'{n} people are typing…',chat_joined:'{n} joined the room',chat_left:'{n} left the room',chat_e2e:'🔒 Encrypted between players · not stored',
+ chat_q1:'Ready 👍',chat_q2:'One sec ⏳',chat_q3:'Start without me',chat_q4:'GG 🎉',chat_q5:'I am in 💪',
  footer:'AxForge — data from the Steam and Epic Games stores. Prices in USD and may vary by region. Names and trademarks belong to their owners.'
 }};
 

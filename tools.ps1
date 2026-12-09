@@ -245,8 +245,14 @@ function Invoke-Publish([bool]$CheckOnly) {
     }
     $za.Dispose(); $zfs.Dispose()
 
-    & $csc /nologo /target:winexe /optimize+ /codepage:65001 "/out:$setupExe" "/win32icon:app\build\icon.ico" "/resource:$embZip,app.zip" "/resource:app\renderer\logo.png,logo.png" `
-      /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll setup\Setup.cs
+    # version info (Properties > Details) + manifest (asInvoker, no admin) + real icon: fewer SmartScreen / antivirus warnings
+    $v4 = @($in.Split('.')); while ($v4.Count -lt 4) { $v4 += '0' }; $v4 = ($v4[0..3] -join '.')
+    $asmInfo = Join-Path $rel 'AssemblyInfo.cs'
+    $tpl = [IO.File]::ReadAllText((Join-Path $root 'setup\AssemblyInfo.template.cs')).Replace('@VERSION4@', $v4).Replace('@VERSION@', $in)
+    [IO.File]::WriteAllText($asmInfo, $tpl, (New-Object System.Text.UTF8Encoding($true)))
+    & $csc /nologo /target:winexe /optimize+ /debug- /codepage:65001 "/out:$setupExe" "/win32icon:app\build\icon.ico" "/win32manifest:setup\Setup.manifest" "/resource:$embZip,app.zip" "/resource:app\renderer\logo.png,logo.png" `
+      /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll setup\Setup.cs $asmInfo
+    Remove-Item $asmInfo -Force -ErrorAction SilentlyContinue
     Remove-Item $embZip -Force -ErrorAction SilentlyContinue
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path $setupExe)) { throw 'Setup build failed.' }
 
