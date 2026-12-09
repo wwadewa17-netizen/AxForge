@@ -1,7 +1,7 @@
 "use strict";
 const I18N={
 ar:{
- nav_home:'الرئيسية',home_eyebrow:'نسخة 2.0 — متجران في مكان واحد',
+ nav_home:'الرئيسية',home_eyebrow:'نسخة 2.1 — متجران في مكان واحد',
  home_h:'عالم الألعاب كله<br><span>في مكان واحد</span>',
  home_p:'تصفّح آلاف ألعاب Steam و Epic Games، تابع الألعاب المجانية لحظة بلحظة، وقارن الأسعار والتقييمات ومواصفات التشغيل — بدون ما تفتح أي متجر.',
  home_cta:'تصفّح الألعاب',home_cta2:'ألعاب Epic المجانية',home_stores:'متصل بمتجرين رسميين',home_see_all:'عرض الكل',
@@ -220,7 +220,7 @@ ar:{
  footer:'AxForge — البيانات من متجري Steam و Epic Games. الأسعار بالدولار وقد تختلف حسب منطقتك. الأسماء والعلامات ملك لأصحابها.'
 },
 en:{
- nav_home:'Home',home_eyebrow:'Version 2.0 — two stores, one place',
+ nav_home:'Home',home_eyebrow:'Version 2.1 — two stores, one place',
  home_h:'The whole gaming world<br><span>in one place</span>',
  home_p:'Browse thousands of Steam and Epic Games titles, track free games in real time, and compare prices, ratings and system requirements — without opening a single store.',
  home_cta:'Browse games',home_cta2:'Epic free games',home_stores:'Connected to two official stores',home_see_all:'See all',

@@ -84,15 +84,15 @@ const VOICE=(()=>{
 
   /* ---------- game artwork: Steam CDN first, then Steam store API, then Epic store, then the coloured cover ---------- */
   const STEAM_CDN=['https://cdn.akamai.steamstatic.com/steam/apps/','https://cdn.cloudflare.steamstatic.com/steam/apps/'];
-  const ART_FILES={card:['library_600x900.jpg','capsule_616x353.jpg','header.jpg'],hero:['library_hero.jpg','page_bg_generated_v6b.jpg','header.jpg']};
+  const ART_FILES={card:['library_600x900_2x.jpg','library_600x900.jpg','capsule_616x353.jpg','header.jpg'],hero:['library_hero.jpg','page_bg_generated_v6b.jpg','header.jpg']};
   let artOk={}, artDyn={};                              // artOk: 'id|kind' -> url that worked.  artDyn: id -> Promise({card:[],hero:[]})
-  try{ artOk=JSON.parse(localStorage.getItem('axf_art')||'{}')||{}; }catch(e){}
-  const artSave=()=>{ try{ localStorage.setItem('axf_art',JSON.stringify(artOk)); }catch(e){} };
+  try{ artOk=JSON.parse(localStorage.getItem('axf_art2')||'{}')||{}; }catch(e){}
+  const artSave=()=>{ try{ localStorage.setItem('axf_art2',JSON.stringify(artOk)); }catch(e){} };
   function artStatic(g,kind){
     const out=[]; const ids=g.steam||[];
     ids.forEach((id,k)=>{
       const files=k===0?ART_FILES[kind]:ART_FILES[kind].slice(0,1);
-      files.forEach((f,j)=>{ STEAM_CDN.forEach((h,hi)=>{ if(j===0||hi===0) out.push(h+id+'/'+f); }); });
+      files.forEach((f,j)=>{ STEAM_CDN.forEach((h,hi)=>{ if(j<2||hi===0) out.push(h+id+'/'+f); }); });
     });
     return out;
   }
@@ -654,19 +654,20 @@ const VOICE=(()=>{
         +'<span class="vg-go">'+ic('arrow')+'</span></button>';
       const card=g=>'<button class="vg" data-g="'+g.id+'" style="'+gStyle(g)+'">'
         +'<div class="vg-cover">'+artImg(g,'card')+'<span class="vg-emoji">'+g.e+'</span><span class="vg-wm">'+esc(gName(g))+'</span>'
-        +(g.r?'<span class="vg-rank'+(g.r<=3?' top':'')+'">#'+g.r+'</span>':'')
+        +(g.src==='m'?'':storeTag(g))
         +'<span class="vg-count"><i class="dot idle"></i><span></span></span></div>'
         +'<div class="vg-body"><h4>'+esc(gName(g))+'</h4><p></p>'+(g.k?'<small class="vg-k">'+esc(peakTxt(g))+'</small>':'')+'</div></button>';
       const grp=src=>GAMES.filter(g=>g.src===src&&!DEAD.has(g.id)).sort((x,y)=>(x.r||99)-(y.r||99));
+      const merged=()=>{ const a=grp('s'), b=grp('e'), out=[]; for(let i=0;i<Math.max(a.length,b.length);i++){ if(a[i]) out.push(a[i]); if(b[i]) out.push(b[i]); } return out; };   // Steam #1, Epic #1, Steam #2, Epic #2 ...
+      const stores=g=>{ const on=[]; if(g.src==='s'||g.steam) on.push('steam'); if(g.src==='e'||g.epic) on.push('epic'); return on; };
+      const storeTag=g=>'<span class=\"vg-st\">'+stores(g).map(x=>'<i class=\"vg-s '+x+'\" title=\"'+(x==='steam'?'Steam':'Epic Games')+'\">'+(x==='steam'?'Steam':'Epic')+'</i>').join('')+'</span>';
       const sec=(h,sub,list)=>list.length?'<div class="vsec"><div class="sec-h vtop-h"><i class="bar"></i><h3>'+esc(h)+'</h3><span class="mt">'+esc(sub)+'</span></div>'
         +'<section class="vgrid">'+list.map(card).join('')+'</section></div>':'';
       el.innerHTML='<div class="sec-h"><i class="bar"></i><h3>'+esc(t('v_lobby_h'))+'</h3><span class="mt">'+esc(t('v_lobby_d'))+'</span></div>'
         +'<div class="vtools"><label class="vsearch">'+ic('search')+'<input id="vLobbyFind" type="text" autocomplete="off" spellcheck="false" placeholder="'+esc(ar?'ابحث عن لعبة…':'Search a game…')+'"></label></div>'
         +'<section class="vfeat">'+GAMES.filter(g=>g.feat).map(feat).join('')+'</section>'
-        +sec(ar?'أفضل 25 لعبة على Steam في 2026':'Top 25 games on Steam in 2026',
-             ar?'مرتبة حسب أعلى عدد لاعبين متزامنين (SteamDB / SteamCharts)':'Ranked by peak concurrent players (SteamDB / SteamCharts)',grp('s'))
-        +sec(ar?'أفضل 25 لعبة على Epic Games في 2026':'Top 25 games on Epic Games in 2026',
-             ar?'مرتبة حسب قائمة «الأكثر لعبًا» في متجر Epic Games':'Ranked by the Epic Games Store “Most Played” list',grp('e'))
+        +sec(ar?'أفضل ألعاب 2026 — Steam و Epic Games':'Top games of 2026 — Steam & Epic Games',
+             ar?'أشهر ألعاب المتجرين في قائمة واحدة · ذروة اللاعبين من SteamDB / SteamCharts':'The biggest games of both stores in one list · peak players from SteamDB / SteamCharts',merged())
         +sec(ar?'ألعاب شعبية أخرى':'More popular games',
              ar?'ماين كرافت وروبلوكس':'Minecraft and Roblox',grp('m'));
     }

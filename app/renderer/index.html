@@ -24,11 +24,6 @@
 
   <header class="titlebar">
     <div class="tb-brand"><div class="lg"><img src="logo.png" alt="AxForge" draggable="false"></div><span>Ax<b>Forge</b></span></div>
-    <div class="tb-search">
-      <div class="sic"><i class="ico" data-ic="search"></i></div>
-      <input id="q" type="text" data-ph="search_ph" autocomplete="off" spellcheck="false">
-      <span class="kbd">Ctrl K</span>
-    </div>
     <div class="tb-drag"></div>
   </header>
 
@@ -40,7 +35,7 @@
     <button class="rail-item" data-view="voice"><i class="ico" data-ic="headset"></i><span data-i="nav_voice"></span><b class="badge vlive hidden" id="voiceBadge"></b></button>
     <div class="rail-sp"></div>
     <button class="rail-item" data-view="settings"><i class="ico" data-ic="cog"></i><span data-i="nav_settings"></span></button>
-    <div class="rail-ver" id="railVer">v1.0</div>
+    <div class="rail-ver" id="railVer">v2.1</div>
   </nav>
 
   <div class="stage" id="stage">
@@ -104,6 +99,11 @@
       <!-- browse (All / Steam / Epic) -->
       <div id="gBrowse">
         <div class="gbar">
+          <label class="gsearch">
+            <i class="ico" data-ic="search"></i>
+            <input id="q" type="text" data-ph="search_ph" autocomplete="off" spellcheck="false">
+            <span class="kbd">Ctrl K</span>
+          </label>
           <div class="fwrap">
             <button class="fbtn" id="fBtn" aria-haspopup="true" aria-expanded="false"><i class="ico" data-ic="cog"></i><span data-i="f_filters"></span><b class="fcount hidden" id="fCount">0</b><i class="ico chev" data-ic="chev"></i></button>
             <div class="fmenu hidden" id="fMenu" role="menu">

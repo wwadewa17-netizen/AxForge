@@ -5,23 +5,23 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "2.0",
+  "version": "2.1",
   "releaseDate": "2026-12-10",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 2.0",
-      "صفحة الصوت: أفضل 25 لعبة على Steam وأفضل 25 لعبة على Epic Games في 2026 بصورها وترتيبها، وقسم لماين كرافت وروبلوكس",
-      "صور حقيقية جديدة لفالورانت وماين كرافت وروبلوكس",
-      "حذف League of Legends و Battlefield 6 من صفحة الصوت",
-      "حذف «تعليم اللعبة» بالكامل (لا يوجد ذكاء اصطناعي مجاني بلا حدود يقرأ اللعبة)"
+      "الإصدار 2.1",
+      "صفحة الصوت: دمج ألعاب Steam و Epic Games في قائمة واحدة مع شارة المتجر على كل لعبة",
+      "صور الألعاب بجودة أعلى بكثير (بوسترات 1200×1800 بدل الصور العريضة المكبّرة) وبنسبة 2:3 بدون قص أو تمطيط",
+      "إصلاح شريط العنوان: أزرار التصغير والتكبير والإغلاق صارت بنفس لون الموقع في كل الثيمات والألوان المخصصة",
+      "حذف شريط البحث من أعلى الصفحة؛ البحث صار داخل صفحة الألعاب (Ctrl K)"
     ],
     "en": [
-      "Version 2.0",
-      "Voice page: the top 25 games on Steam and the top 25 on Epic Games in 2026, with pictures and ranks, plus a section for Minecraft and Roblox",
-      "New real pictures for Valorant, Minecraft and Roblox",
-      "League of Legends and Battlefield 6 removed from the Voice page",
-      "“Game Guide” removed completely (there is no free, unlimited AI that can read a game)"
+      "Version 2.1",
+      "Voice page: Steam and Epic Games are merged into one list, with a store badge on every game",
+      "Much sharper game pictures (1200×1800 posters instead of stretched wide images) in a 2:3 card with no cropping",
+      "Title bar fixed: the minimise / maximise / close buttons now match the site colour in every theme and custom tint",
+      "Search bar removed from the top of the window; search now lives inside the Games page (Ctrl K)"
     ]
   }
 }

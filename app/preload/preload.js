@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('gv', {
     run: () => ipcRenderer.invoke('update:run'),
     onProgress: (cb) => ipcRenderer.on('update:progress', (_e, p) => cb(p))
   },
+  setTitlebar: (color, symbolColor) => ipcRenderer.invoke('win:titlebar', color, symbolColor),
   openExternal: (url) => ipcRenderer.invoke('shell:open', url),
   copy: (text) => ipcRenderer.invoke('clipboard:write', text),
   voice: {

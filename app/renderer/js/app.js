@@ -50,16 +50,27 @@ function applyStatic(){
   $$('[data-ih]').forEach(e=>{e.innerHTML=t(e.dataset.ih);});
   $$('[data-ph]').forEach(e=>{e.placeholder=t(e.dataset.ph);});
 }
-function applyTheme(){ try{ syncSetNav(); }catch(e){} document.documentElement.dataset.theme=theme; try{ XMAS.set(theme==='xmas'); }catch(e){} $$('#optTheme .opt,#qTheme button').forEach(b=>b.classList.toggle('on',b.dataset.th===theme)); applyBg(); }
+function applyTheme(){ try{ syncSetNav(); }catch(e){} document.documentElement.dataset.theme=theme; try{ XMAS.set(theme==='xmas'); }catch(e){} $$('#optTheme .opt,#qTheme button').forEach(b=>b.classList.toggle('on',b.dataset.th===theme)); applyBg(); syncOverlay(); }
+/* window-control buttons (minimise / maximise / close) are drawn by Windows: give them exactly the titlebar colour of the page, whatever theme or tint is active */
+function syncOverlay(){
+  try{
+    const tb=document.querySelector('.titlebar'); if(!tb||!window.gv||!gv.setTitlebar) return;
+    const m=getComputedStyle(tb).backgroundColor.match(/[\d.]+/g); if(!m||m.length<3) return;
+    const [r,g,b]=m.slice(0,3).map(x=>Math.max(0,Math.min(255,Math.round(+x))));
+    const hex='#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const lum=(0.2126*r+0.7152*g+0.0722*b)/255;
+    gv.setTitlebar(hex,lum>0.55?'#26304f':(theme==='xmas'?'#ffe9c2':'#cfd6f2'));
+  }catch(e){}
+}
 /* custom background tint: derives every background surface from one hue, adapting to day/night */
-const BG_VARS=['--bg','--bg2','--panel','--panel2','--elev','--splash','--glass','--scrim','--ska','--skb','--glow1','--glow2','--line','--line2','--hov'];
+const BG_VARS=['--tbc','--bg','--bg2','--panel','--panel2','--elev','--splash','--glass','--scrim','--ska','--skb','--glow1','--glow2','--line','--line2','--hov'];
 function applyBg(){
   const st=document.documentElement.style, h=SET.bgHue;
   if(h===null||h===undefined||isNaN(h)){ BG_VARS.forEach(v=>st.removeProperty(v)); }
   else{
     const L=theme==='light', hs=(s,l,a)=>a===undefined?`hsl(${h},${s}%,${l}%)`:`hsla(${h},${s}%,${l}%,${a})`;
     const m={
-      '--bg':L?hs(70,94):hs(55,6), '--bg2':L?hs(65,90):hs(50,9), '--panel':L?hs(70,98):hs(45,11),
+      '--tbc':L?hs(60,95):hs(50,8), '--bg':L?hs(70,94):hs(55,6), '--bg2':L?hs(65,90):hs(50,9), '--panel':L?hs(70,98):hs(45,11),
       '--panel2':L?hs(70,96):hs(42,13), '--elev':L?hs(60,93):hs(40,17),
       '--splash':L?hs(70,95):hs(55,5), '--glass':L?hs(70,96,.78):hs(55,6,.72), '--scrim':L?hs(50,20,.42):hs(60,4,.68),
       '--ska':L?hs(55,89):hs(45,13), '--skb':L?hs(65,95):hs(42,18),
@@ -71,7 +82,7 @@ function applyBg(){
   $$('#bgSwatches .swc').forEach(b=>{ const bh=b.dataset.hue===''?null:+b.dataset.hue; b.classList.toggle('on',bh===(h??null)); });
   const r=$('#bgHue'); if(r) r.value=(h===null||h===undefined)?0:h;
 }
-function setBgHue(h){ SET.bgHue=h; saveSet({bgHue:h}); applyBg(); }
+function setBgHue(h){ SET.bgHue=h; saveSet({bgHue:h}); applyBg(); syncOverlay(); }
 function applyLang(){ try{ syncSetNav(); }catch(e){}
   const h=document.documentElement; h.lang=lang; h.dir=lang==='ar'?'rtl':'ltr'; document.title=t('title');
   applyStatic(); $$('#optLang .opt,#qLang button').forEach(b=>b.classList.toggle('on',b.dataset.lg===lang));
@@ -901,10 +912,11 @@ async function runDiag(){
 
 /* ================= events ================= */
 function bind(){
-  const go=()=>{ state.q=$('#q').value; if(state.view!=='games'||state.tab==='free'){ if(state.tab==='free'){ state.tab='all'; state.source='all'; } showView('games'); } doSearch(true); };
+  const toBrowse=()=>{ if(state.view!=='games'||state.tab==='free'){ if(state.tab==='free'){ state.tab='all'; state.source='all'; } showView('games'); } };
+  const go=()=>{ state.q=$('#q').value; toBrowse(); doSearch(true); };
   $('#q').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
   window.addEventListener('keydown',e=>{
-    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){ e.preventDefault(); $('#q').focus(); $('#q').select(); }
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){ e.preventDefault(); toBrowse(); $('#q').focus(); $('#q').select(); }
     if(e.key==='Escape'){ closePanel(); if(document.activeElement===$('#q')) $('#q').blur(); }
   });
   $('#chips').addEventListener('click',e=>{

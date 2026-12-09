@@ -75,7 +75,11 @@ function createWindow() {
     }
   };
   if (process.platform === 'darwin') opts.titleBarStyle = 'hiddenInset';
-  else { opts.titleBarStyle = 'hidden'; opts.titleBarOverlay = OVERLAY[theme]; }
+  else {
+    opts.titleBarStyle = 'hidden';
+    const tb = s.tbOverlay;   // last colour the page reported (keeps a custom tint from flashing at start-up)
+    opts.titleBarOverlay = (tb && /^#[0-9a-f]{6}$/i.test(tb.color) && /^#[0-9a-f]{6}$/i.test(tb.symbolColor)) ? { color: tb.color, symbolColor: tb.symbolColor, height: 44 } : OVERLAY[theme];
+  }
 
   win = new BrowserWindow(opts);
   if (s.maximized) win.maximize();
@@ -143,9 +147,17 @@ handle('settings:get', () => settings.get());
 handle('settings:set', (patch) => {
   const s = settings.set(patch);
   if (patch && patch.theme && win && !win.isDestroyed() && process.platform !== 'darwin') {
-    try { win.setTitleBarOverlay(OVERLAY[themeOf(patch.theme)]); win.setBackgroundColor(BG[themeOf(patch.theme)]); } catch (e) { /* ignore */ }
+    try { win.setTitleBarOverlay(OVERLAY[themeOf(patch.theme)]); win.setBackgroundColor(BG[themeOf(patch.theme)]); } catch (e) { /* ignore */ }   // fallback only — the page then sends its exact colour via win:titlebar
   }
   return s;
+});
+// The page tells us its exact titlebar colour (theme + custom tint) so the native minimise/maximise/close area always matches the site.
+handle('win:titlebar', (color, symbolColor) => {
+  const hex = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null);
+  const c = hex(color), sc = hex(symbolColor);
+  if (!c || !sc || !win || win.isDestroyed() || process.platform === 'darwin') return false;
+  try { win.setTitleBarOverlay({ color: c, symbolColor: sc, height: 44 }); win.setBackgroundColor(c); settings.set({ tbOverlay: { color: c, symbolColor: sc } }); } catch (e) { return false; }
+  return true;
 });
 handle('net:request', (req) => http.request(req));
 handle('epic:search', (vars) => epic.search(vars));
