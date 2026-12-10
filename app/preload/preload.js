@@ -19,7 +19,7 @@ contextBridge.exposeInMainWorld('gv', {
   setTitlebar: (color, symbolColor) => ipcRenderer.invoke('win:titlebar', color, symbolColor),
   content: {
     get: () => ipcRenderer.invoke('content:get'),
-    onChanged: (cb) => ipcRenderer.on('content:changed', (_e, c) => cb(c))
+    onChanged: (cb) => ipcRenderer.on('content:changed', (_e, u) => cb(u))
   },
   openExternal: (url) => ipcRenderer.invoke('shell:open', url),
   copy: (text) => ipcRenderer.invoke('clipboard:write', text),

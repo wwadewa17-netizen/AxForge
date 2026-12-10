@@ -879,7 +879,7 @@ const VOICE=(()=>{
     const el=$('#vLobby'); if(el){ el.innerHTML=''; if(ui.mode==='lobby') renderLobby(); }
   }
   function init(){
-    try{ if(gv.content){ gv.content.get().then(applyContent).catch(()=>{}); gv.content.onChanged(applyContent); } }catch(e){}
+    try{ if(gv.content) gv.content.get().then(applyContent).catch(()=>{}); }catch(e){}      // later changes are handed over by app.js (LIVE: simple updates) at a safe moment
     SHARE.init({open:openModal,close:closeModal,inRoom:()=>!!room,name:id=>id==='me'?myName():((peers.get(id)||{}).name||'?'),sink:applySink,
       onStart:()=>shareAll(),onStop:()=>unshareAll(),changed:()=>renderCall()});
     bind(); renderMain();
@@ -897,5 +897,5 @@ const VOICE=(()=>{
     const el=document.querySelector('[data-vol="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');          // keep the slider in the room view in step
     if(el){ el.value=v; const o=el.nextElementSibling; if(o) o.textContent=Math.round(v)+'%'; }
   }
-  return {init,onView,rerender,inRoom:()=>!!room,peers:()=>[...peers.values()].map(p=>({id:p.id,name:p.name,vol:p.vol})),setPeerVolume};
+  return {init,onView,rerender,applyContent,inRoom:()=>!!room,peers:()=>[...peers.values()].map(p=>({id:p.id,name:p.name,vol:p.vol})),setPeerVolume};
 })();

@@ -222,5 +222,5 @@ app.whenReady().then(() => {
   createTray();
   epic.startScheduler(() => showWindow('epic'));
   newgames.start(() => showWindow('games'));
-  content.start((c) => { try { if (win && !win.isDestroyed()) win.webContents.send('content:changed', c); } catch (e) { /* ignore */ } });
+  content.start((u) => { try { if (win && !win.isDestroyed()) win.webContents.send('content:changed', u); } catch (e) { /* ignore */ } });   // u = { content, affects, apply, rev }
 });
