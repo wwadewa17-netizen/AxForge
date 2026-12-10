@@ -1,6 +1,20 @@
 {
- "rev": 1,
+ "rev": 2,
  "apply": "next",
+ "partner": {
+  "on": true,
+  "ar": {
+   "title": "شراكة مجهولة قادمة",
+   "text": "نجهّز شيئًا كبيرًا مع شريك لم نكشف عنه بعد. ترقّبوا الإعلان قريبًا."
+  },
+  "en": {
+   "title": "A mystery partnership is coming",
+   "text": "We are preparing something big with a partner we have not revealed yet. Stay tuned."
+  },
+  "date": "",
+  "name": "",
+  "url": ""
+ },
  "games": [
   {
    "id": "cs2",
