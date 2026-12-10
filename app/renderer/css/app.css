@@ -1043,7 +1043,6 @@ input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;b
 
 
 /* ===================== v2.6 — voice: create room, member bar, copy code, home links ===================== */
-@media(max-width:700px){
 /* member bar (rooms list + inside a room) */
 .occ{display:inline-flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:96px;direction:ltr;--oc:var(--ok)}
 .occ.high{--oc:var(--warn)}.occ.full{--oc:var(--bad)}
@@ -1071,7 +1070,7 @@ input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;b
 /* create-room modal (redesigned: game banner, no game picker) */
 .vm-card:has(.vcr){padding:0;width:min(480px,100%);overflow-x:hidden}
 .vcr-head{position:relative;display:flex;align-items:flex-end;min-height:132px;padding:20px 24px;color:#fff;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2))}
-.vcr-head .gart{object-position:center 22%}
+.vcr-head .gart{object-position:center 22%;pointer-events:none}
 .vcr-head::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(3,6,24,.72),rgba(3,6,24,.08) 78%),radial-gradient(240px 140px at 92% 0%,rgba(255,255,255,.22),transparent 70%)}
 .vcr-head.has-img .vcr-emoji{display:none}
 .vcr-emoji{position:absolute;z-index:2;inset-inline-end:24px;top:16px;font-size:60px;opacity:.9;filter:drop-shadow(0 8px 18px rgba(0,0,0,.4))}

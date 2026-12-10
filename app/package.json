@@ -5,19 +5,21 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "2.8",
+  "version": "2.9",
   "releaseDate": "2026-12-10",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 2.8",
-      "نافذة «إنشاء غرفة» بتصميم جديد سلس واحترافي: بانر اللعبة في الأعلى، حقول أوضح، وأزرار كبيرة",
-      "حذف خيار اختيار اللعبة من النافذة — الغرفة تُنشأ دائمًا داخل اللعبة المفتوحة"
+      "الإصدار 2.9",
+      "إصلاح كامل لنافذة «إنشاء غرفة»: الأزرار تعمل الآن والتصميم يظهر بشكل صحيح (بانر اللعبة، عدد الأشخاص، نوع الغرفة)",
+      "إصلاح خطأ في ملف التنسيق كان يُفسد شكل عدّاد الأعضاء وبعض عناصر صفحة الصوت والإعدادات",
+      "حذف خيار اختيار اللعبة — الغرفة تُنشأ دائمًا داخل اللعبة المفتوحة"
     ],
     "en": [
-      "Version 2.8",
-      "Brand-new smooth, professional \"Create room\" window: game banner on top, clearer fields and large buttons",
-      "Removed the game picker from the window — a room is always created inside the game that is open"
+      "Version 2.9",
+      "\"Create room\" window fully fixed: buttons work again and the design renders correctly (game banner, people count, room type)",
+      "Fixed a stylesheet error that broke the member bar and some voice / settings elements",
+      "Removed the game picker — a room is always created inside the game that is open"
     ]
   }
 }
