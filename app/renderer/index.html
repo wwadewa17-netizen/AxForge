@@ -35,7 +35,7 @@
     <button class="rail-item" data-view="voice"><i class="ico" data-ic="headset"></i><span data-i="nav_voice"></span><b class="badge vlive hidden" id="voiceBadge"></b></button>
     <div class="rail-sp"></div>
     <button class="rail-item" data-view="settings"><i class="ico" data-ic="cog"></i><span data-i="nav_settings"></span></button>
-    <div class="rail-ver" id="railVer">v2.2</div>
+    <div class="rail-ver" id="railVer">v2.6</div>
   </nav>
 
   <div class="stage" id="stage">
@@ -55,6 +55,14 @@
           <div class="hh-stores"><span class="st steam"><i></i>Steam</span><span class="st epic"><i></i>Epic Games</span><small data-i="home_stores"></small></div>
         </div>
         <div class="hh-art" id="hArt" aria-hidden="true"></div>
+      </section>
+
+      <section class="home-links" id="hLinks">
+        <div class="hl-tx"><span class="hl-ic"><i class="ico" data-ic="globe"></i></span><div><h3 data-i="home_site_h"></h3><p data-i="home_site_p"></p></div></div>
+        <div class="hl-btns">
+          <button class="btn pri hl-site" type="button" data-ext="https://axforge.wwadewa17.workers.dev/"><i class="ico" data-ic="globe"></i><span data-i="home_site_btn"></span><i class="ico arr" data-ic="arrow"></i></button>
+          <button class="btn ghost hl-tt" type="button" data-ext="https://www.tiktok.com/@progaming12344"><i class="ico" data-ic="tiktok"></i><span data-i="home_tt_btn"></span><i class="ico arr" data-ic="arrow"></i></button>
+        </div>
       </section>
 
       <section class="hstats" id="hStats"></section>
@@ -184,6 +192,7 @@
           <p data-i="v_sub"></p>
         </div>
         <div class="vstat" id="vStat"><i class="dot wait" id="vDot"></i><span id="vStatTxt"></span></div>
+        <button class="btn pri lg vh-new" id="vNewRoom" type="button"><i class="ico" data-ic="plus"></i><span data-i="v_create"></span></button>
       </section>
 
       <div id="vNotice"></div>
@@ -338,6 +347,7 @@
 <div id="vAudio" aria-hidden="true"></div>
 <div id="axUpd" class="axupd hidden" role="dialog" aria-modal="true"></div>
 
+<script src="js/stable.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/xmas.js"></script>

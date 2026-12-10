@@ -148,7 +148,7 @@ handle('settings:get', () => settings.get());
 handle('settings:set', (patch) => {
   const s = settings.set(patch);
   if (patch && patch.theme && win && !win.isDestroyed() && process.platform !== 'darwin') {
-    try { win.setTitleBarOverlay(OVERLAY[themeOf(patch.theme)]); win.setBackgroundColor(BG[themeOf(patch.theme)]); } catch (e) { /* ignore */ }   // fallback only — the page then sends its exact colour via win:titlebar
+    try { win.setBackgroundColor(BG[themeOf(patch.theme)]); } catch (e) { /* ignore */ }   // the native buttons' colour is set only by the page (win:titlebar), so a custom tint can never be overwritten by a preset
   }
   return s;
 });

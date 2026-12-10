@@ -7,7 +7,7 @@
 **Discover Steam & Epic Games in one place — with free voice rooms for every game.**
 **اكتشف ألعاب Steam و Epic Games في مكان واحد — مع غرف صوتية مجانية لكل لعبة.**
 
-![Version](https://img.shields.io/badge/version-2.5-6366f1)
+![Version](https://img.shields.io/badge/version-2.6-6366f1)
 ![Platform](https://img.shields.io/badge/platform-Windows-0078d4)
 ![Electron](https://img.shields.io/badge/built%20with-Electron-47848f)
 ![License](https://img.shields.io/badge/license-MIT-green)

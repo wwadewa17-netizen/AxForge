@@ -5,21 +5,23 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "2.5",
+  "version": "2.6",
   "releaseDate": "2026-12-10",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 2.5",
-      "حذف نظام الإحصائيات المجهولة بالكامل: البرنامج لا يرسل أي بيانات عند فتحه",
-      "توحيد نظام التحديث: كل تحديث يصل كإصدار جديد من شاشة التحديث",
-      "تنظيف الكود وتحسين الاستقرار"
+      "الإصدار 2.6",
+      "إصلاح الرمشة: لا تختفي العناصر وتظهر من جديد عند التنقّل بين الصفحات (الرئيسية / الألعاب / الصوت) أو عند فتح البرنامج، وشاشة التحميل ونافذة التحديث بلا وميض",
+      "صفحة الصوت: زر «إنشاء غرفة» في الأعلى، وإصلاح زر نسخ الكود، وشريط عدد الأعضاء بتصميم جديد، وإزالة عدّاد اللاعبين من بطاقات الألعاب",
+      "الصفحة الرئيسية: روابط موقعنا وتيك توك",
+      "إصلاح شريط العنوان: أزرار النافذة تتبع لون الموقع فورًا عند تغيير الثيم أو لون الخلفية"
     ],
     "en": [
-      "Version 2.5",
-      "Removed the anonymous statistics system completely: the app sends no data when it opens",
-      "Unified update system: every update now arrives as a new version through the update screen",
-      "Code cleanup and stability improvements"
+      "Version 2.6",
+      "Flicker fix: nothing disappears and pops back when you switch pages (Home / Games / Voice) or when the app opens; the start-up screen and the update popup no longer flash",
+      "Voice page: \"Create room\" button at the top, copy-code fix, redesigned member-count bar, player counts removed from game cards",
+      "Home page: links to our website and TikTok",
+      "Title bar fix: the window buttons follow the site colour instantly when the theme or background tint changes"
     ]
   }
 }

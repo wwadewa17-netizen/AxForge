@@ -52,15 +52,34 @@ function applyStatic(){
 }
 function applyTheme(){ try{ syncSetNav(); }catch(e){} document.documentElement.dataset.theme=theme; try{ XMAS.set(theme==='xmas'); }catch(e){} $$('#optTheme .opt,#qTheme button').forEach(b=>b.classList.toggle('on',b.dataset.th===theme)); applyBg(); syncOverlay(); }
 /* window-control buttons (minimise / maximise / close) are drawn by Windows: give them exactly the titlebar colour of the page, whatever theme or tint is active */
-function syncOverlay(){
+let _ovT=[], _ovCv=null, _ovLast='';
+/* any CSS colour (rgb / hsl / color() / named) -> [r,g,b], via a 1px canvas so the result never depends on how the browser prints it */
+function cssToRgb(css){
+  try{
+    _ovCv=_ovCv||document.createElement('canvas'); _ovCv.width=_ovCv.height=1;
+    const c=_ovCv.getContext('2d',{willReadFrequently:true}); c.clearRect(0,0,1,1);
+    c.fillStyle='#000'; c.fillStyle=css; c.fillRect(0,0,1,1);
+    const d=c.getImageData(0,0,1,1).data; return [d[0],d[1],d[2]];
+  }catch(e){ return null; }
+}
+function pushOverlay(force){
   try{
     const tb=document.querySelector('.titlebar'); if(!tb||!window.gv||!gv.setTitlebar) return;
-    const m=getComputedStyle(tb).backgroundColor.match(/[\d.]+/g); if(!m||m.length<3) return;
-    const [r,g,b]=m.slice(0,3).map(x=>Math.max(0,Math.min(255,Math.round(+x))));
-    const hex='#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const rgb=cssToRgb(getComputedStyle(tb).backgroundColor)||cssToRgb(getComputedStyle(document.body).backgroundColor); if(!rgb) return;
+    const [r,g,b]=rgb, hex='#'+rgb.map(x=>x.toString(16).padStart(2,'0')).join('');
     const lum=(0.2126*r+0.7152*g+0.0722*b)/255;
-    gv.setTitlebar(hex,lum>0.55?'#26304f':(theme==='xmas'?'#ffe9c2':'#cfd6f2'));
+    const sym=lum>0.55?'#26304f':(theme==='xmas'?'#ffe9c2':'#cfd6f2');
+    const key=hex+sym; if(!force&&key===_ovLast) return; _ovLast=key;
+    gv.setTitlebar(hex,sym);
   }catch(e){}
+}
+/* window-control buttons (minimise / maximise / close) are drawn by Windows: give them exactly the page's colour whatever theme or tint is active.
+   Called several times after a change: the first call can race with the main process's own fallback colour, the later ones always win. */
+function syncOverlay(){
+  _ovT.forEach(clearTimeout); _ovT=[]; _ovLast='';
+  pushOverlay(true);
+  requestAnimationFrame(()=>pushOverlay(true));
+  [60,200,500,1200].forEach(ms=>_ovT.push(setTimeout(()=>{ _ovLast=''; pushOverlay(true); },ms)));
 }
 /* custom background tint: derives every background surface from one hue, adapting to day/night */
 const BG_VARS=['--tbc','--bg','--bg2','--panel','--panel2','--elev','--splash','--glass','--scrim','--ska','--skb','--glow1','--glow2','--line','--line2','--hov'];
@@ -82,7 +101,7 @@ function applyBg(){
   $$('#bgSwatches .swc').forEach(b=>{ const bh=b.dataset.hue===''?null:+b.dataset.hue; b.classList.toggle('on',bh===(h??null)); });
   const r=$('#bgHue'); if(r) r.value=(h===null||h===undefined)?0:h;
 }
-function setBgHue(h){ SET.bgHue=h; saveSet({bgHue:h}); applyBg(); syncOverlay(); }
+function setBgHue(h){ SET.bgHue=h; const sv=saveSet({bgHue:h}); applyBg(); syncOverlay(); try{ Promise.resolve(sv).then(syncOverlay,syncOverlay); }catch(e){} }
 function applyLang(){ try{ syncSetNav(); }catch(e){}
   const h=document.documentElement; h.lang=lang; h.dir=lang==='ar'?'rtl':'ltr'; document.title=t('title');
   applyStatic(); $$('#optLang .opt,#qLang button').forEach(b=>b.classList.toggle('on',b.dataset.lg===lang));
@@ -334,7 +353,7 @@ function card(it,i){
     :'<span class="price">'+(it.origText?'<s>'+esc(it.origText)+'</s>':'')+esc(pt)+'</span>';
   const rate=it.rating?'<span class="rate '+rateCls(it.rating.pct)+'">'+it.rating.pct+'% · '+esc(rl(it.rating.raw))+'</span>':'<span class="rate none">'+(it.store==='steam'?t('no_rate'):'—')+'</span>';
   const until=it.until&&!it.soon?'<div class="until">⏳ '+t('ends')+' '+new Date(it.until).toLocaleDateString(lang==='ar'?'ar':'en-US',{day:'numeric',month:'long'})+'</div>':'';
-  return '<button class="card" data-k="'+esc(it.key)+'" style="animation-delay:'+Math.min((i||0)*28,400)+'ms">'
+  return '<button class="card" data-k="'+esc(it.key)+'">'
    +'<div class="cimg">'+storeBadge(it)+(it.disc?'<span class="disc">'+esc(it.disc)+'</span>':'')
    +'<img loading="lazy" src="'+esc(it.img)+'" data-fb="'+esc(it.img2||'')+'" alt=""></div>'
    +'<div class="cb"><div class="ct">'+esc(it.title)+'</div>'+until+'<div class="cf">'+price+rate+'</div></div></button>';
@@ -352,7 +371,7 @@ function freeCard(it,i){
     ?(it.startsAt?'<span class="cd" data-until="'+esc(it.startsAt)+'" data-mode="start">'+ic('clock')+t('starts')+' '+dayFmt(it.startsAt)+'</span>':'')
     :(it.until?'<span class="cd" data-until="'+esc(it.until)+'">'+ic('clock')+leftTxt(it.until)+'</span>':'');
   const claim=soon?'':'<button class="btn pri sm claim" data-act="open" data-url="'+esc(it.url)+'">'+ic('gift')+t('b_claim')+'</button>';
-  return '<div class="free-card'+(soon?' soon':'')+'" role="button" tabindex="0" data-k="'+esc(it.key)+'" style="animation-delay:'+Math.min((i||0)*60,360)+'ms">'
+  return '<div class="free-card'+(soon?' soon':'')+'" role="button" tabindex="0" data-k="'+esc(it.key)+'">'
     +'<img loading="lazy" src="'+esc(it.img)+'" data-fb="'+esc(it.img2||'')+'" alt="">'
     +'<div class="fc-in"><div class="row">'+tag+cd+'</div><h4>'+esc(it.title)+'</h4>'
     +'<div class="row"><span class="price free" style="color:#fff">'+(it.origText?'<s style="color:rgba(255,255,255,.65)">'+esc(it.origText)+'</s>':'')+(soon?'':esc(t('free_w')))+'</span>'+claim+'</div></div></div>';
@@ -369,7 +388,7 @@ function resTitle(){
   return t('res_trending');
 }
 function renderFree(){
-  $('#freeRow').innerHTML=epicFree.now.filter(i=>!BADIMG.has(i.key)&&(i.img||i.img2)).map(freeCard).join('');
+  setHTML($('#freeRow'),epicFree.now.filter(i=>!BADIMG.has(i.key)&&(i.img||i.img2)).map(freeCard).join(''));
   $('#freeSec').classList.toggle('hidden',state.searched||!epicFree.now.length||state.source==='steam');
   badges(); renderHome();
 }
@@ -377,43 +396,43 @@ function badges(){ ['#epicBadge','#tabBadge'].forEach(id=>{ const b=$(id); b.tex
 function refreshMeta(n){
   if(n==null) n=document.querySelectorAll('#grid .card:not(.skel)').length;
   const total=(state.source!=='epic'?state.steam.total:0)+(state.source!=='steam'?state.epic.total:0);
-  $('#meta').textContent=total?t('shown_of',{n:fmt(n),t:fmt(Math.max(total,n))}):t('shown',{n:fmt(n)});
+  setText($('#meta'),total?t('shown_of',{n:fmt(n),t:fmt(Math.max(total,n))}):t('shown',{n:fmt(n)}));
 }
 function render(){
   const g=$('#grid'),more=$('#moreBtn');
-  $('#resTitle').textContent=resTitle();
+  setText($('#resTitle'),resTitle());
   $('#freeSec').classList.toggle('hidden',state.searched||!epicFree.now.length||state.source==='steam');
   syncNav();
-  if(state.loading&&!state.items.length){ g.innerHTML=skel(12); $('#meta').textContent=t('searching'); more.classList.add('hidden'); return; }
+  if(state.loading&&!state.items.length){ setHTML(g,skel(12)); $('#meta').textContent=t('searching'); more.classList.add('hidden'); return; }
   if(!state.items.length){
     const bad=Object.keys(state.errors).length;
-    g.innerHTML=bad?'<div class="state" style="grid-column:1/-1"><div class="big">📡</div><h4>'+t('err_t')+'</h4><p>'+t('err_m')+'</p><br><button class="btn pri" id="retry">'+t('retry')+'</button></div>'
-      :'<div class="state" style="grid-column:1/-1"><div class="big">🔎</div><h4>'+t('empty_t')+'</h4><p>'+t('empty_m')+'</p></div>';
+    setHTML(g,bad?'<div class="state" style="grid-column:1/-1"><div class="big">📡</div><h4>'+t('err_t')+'</h4><p>'+t('err_m')+'</p><br><button class="btn pri" id="retry">'+t('retry')+'</button></div>'
+      :'<div class="state" style="grid-column:1/-1"><div class="big">🔎</div><h4>'+t('empty_t')+'</h4><p>'+t('empty_m')+'</p></div>');
     $('#meta').textContent='';more.classList.add('hidden');return;
   }
   const list=sortItems(state.items.filter(i=>!BADIMG.has(i.key)));
-  g.innerHTML=list.map(card).join('');
+  setHTML(g,list.map(card).join(''));
   refreshMeta(list.length);
   const can=!((state.source==='epic'||state.steam.done)&&(state.source==='steam'||state.epic.done));
   more.classList.toggle('hidden',!can); more.disabled=state.loading;
-  more.innerHTML=state.loading?'<span class="spin"></span> '+t('loading'):t('more');
+  setHTML(more,state.loading?'<span class="spin"></span> '+t('loading'):t('more'));
 }
 
 /* ----- Epic hub ----- */
 function renderEpicHub(){
   const now=epicFree.now, soon=epicFree.soon;
-  $('#eFreeRow').innerHTML=now.length?now.map(freeCard).join(''):'<div class="state" style="grid-column:1/-1;padding:30px"><div class="big">🎁</div><p>'+t('epic_none')+'</p></div>';
-  $('#eSoonRow').innerHTML=soon.length?soon.map(freeCard).join(''):'<div class="state" style="grid-column:1/-1;padding:30px"><p>'+t('epic_none_soon')+'</p></div>';
+  setHTML($('#eFreeRow'),now.length?now.map(freeCard).join(''):'<div class="state" style="grid-column:1/-1;padding:30px"><div class="big">🎁</div><p>'+t('epic_none')+'</p></div>');
+  setHTML($('#eSoonRow'),soon.length?soon.map(freeCard).join(''):'<div class="state" style="grid-column:1/-1;padding:30px"><p>'+t('epic_none_soon')+'</p></div>');
   const upd=epicFree.ts?new Date(epicFree.ts).toLocaleTimeString(lang==='ar'?'ar':'en-US',{hour:'2-digit',minute:'2-digit'}):'—';
-  $('#eStats').innerHTML=
+  setHTML($('#eStats'),
     '<div class="stat"><span class="si">'+ic('gift')+'</span><div><b>'+now.length+'</b><small>'+t('st_now')+'</small></div></div>'
    +'<div class="stat"><span class="si">'+ic('clock')+'</span><div><b>'+soon.length+'</b><small>'+t('st_soon')+'</small></div></div>'
    +'<div class="stat"><span class="si">'+ic('refresh')+'</span><div><b>'+esc(upd)+'</b><small>'+t('st_updated')+' · '+(epicFree.cached?t('st_cache'):t('st_live'))+'</small></div></div>'
-   +'<div class="stat"><span class="si">'+ic('signal')+'</span><div><b style="font-size:15px">'+esc(state.epicVia||'—')+'</b><small>'+t('st_via')+'</small></div></div>';
+   +'<div class="stat"><span class="si">'+ic('signal')+'</span><div><b style="font-size:15px">'+esc(state.epicVia||'—')+'</b><small>'+t('st_via')+'</small></div></div>');
   let n='';
   if(epicFree.error&&!now.length&&!soon.length) n='<div class="notice bad">'+t('epic_fail')+'</div>';
   else if(epicFree.stale) n='<div class="notice">'+t('epic_stale')+'</div>';
-  $('#eNotice').innerHTML=n;
+  setHTML($('#eNotice'),n);
   $('#eClaimAll').classList.toggle('hidden',!now.length);
   badges();
 }
@@ -431,11 +450,11 @@ function renderHome(){
   const hs=$('#hStats'); if(!hs) return;
   const now=epicFree.now, soon=epicFree.soon;
   const cs=v=>v===null?'wait':(v?'':'bad');
-  hs.innerHTML=
+  setHTML(hs,
     '<div class="stat"><span class="si">'+ic('gift')+'</span><div><b>'+now.length+'</b><small>'+t('hs_free')+'</small></div></div>'
    +'<div class="stat"><span class="si">'+ic('clock')+'</span><div><b>'+soon.length+'</b><small>'+t('hs_soon')+'</small></div></div>'
    +'<div class="stat"><span class="si">'+ic('steam')+'</span><div><b class="cs"><i class="dot '+cs(conn.steam)+'"></i>'+connTxt(conn.steam)+'</b><small>'+t('hs_steam')+'</small></div></div>'
-   +'<div class="stat"><span class="si">'+ic('epic')+'</span><div><b class="cs"><i class="dot '+cs(conn.epic)+'"></i>'+connTxt(conn.epic)+'</b><small>'+t('hs_epic')+'</small></div></div>';
+   +'<div class="stat"><span class="si">'+ic('epic')+'</span><div><b class="cs"><i class="dot '+cs(conn.epic)+'"></i>'+connTxt(conn.epic)+'</b><small>'+t('hs_epic')+'</small></div></div>');
   // hero collage
   const pics=[]; now.concat(homeTrend).forEach(i=>{ if(i.img&&pics.length<3&&!pics.some(p=>p.key===i.key)) pics.push(i); });
   const art=$('#hArt');
@@ -446,15 +465,15 @@ function renderHome(){
     :'<div class="art-logo">'+ic('game')+'</div>';
   }
   // free strip
-  $('#hFreeRow').innerHTML=now.map(freeCard).join('');
+  setHTML($('#hFreeRow'),now.map(freeCard).join(''));
   $('#hFreeSec').classList.toggle('hidden',!now.length);
   // tiles
   const tiles=[['steam','steam','tile_steam','tile_steam_d'],['epic','epic','tile_epic','tile_epic_d'],['free','gift','tile_free','tile_free_d'],['deals','tag','tile_deals','tile_deals_d']];
-  $('#hTiles').innerHTML=tiles.map(x=>'<button class="tile" data-preset="'+x[0]+'"><span class="ti">'+ic(x[1])+'</span><span class="tx"><b>'+t(x[2])+'</b><small>'+t(x[3])+'</small></span><i class="ico arr">'+ICONS.arrow+'</i></button>').join('');
-  $('#hGenres').innerHTML=GENRES.map(g=>'<button class="gtile" data-g="'+g.k+'"><span>'+g.ic+'</span>'+esc(gName(g))+'</button>').join('');
+  setHTML($('#hTiles'),tiles.map(x=>'<button class="tile" data-preset="'+x[0]+'"><span class="ti">'+ic(x[1])+'</span><span class="tx"><b>'+t(x[2])+'</b><small>'+t(x[3])+'</small></span><i class="ico arr">'+ICONS.arrow+'</i></button>').join(''));
+  setHTML($('#hGenres'),GENRES.map(g=>'<button class="gtile" data-g="'+g.k+'"><span>'+g.ic+'</span>'+esc(gName(g))+'</button>').join(''));
   // trending preview
-  if(homeTrend.length){ $('#hTrend').innerHTML=homeTrend.map(card).join(''); }
-  else if(state.loading||!state.booted){ $('#hTrend').innerHTML=skel(8); }
+  if(homeTrend.length){ setHTML($('#hTrend'),homeTrend.map(card).join('')); }
+  else if(state.loading||!state.booted){ setHTML($('#hTrend'),skel(8)); }
   else { $('#hTrendSec').classList.add('hidden'); }
   if(homeTrend.length) $('#hTrendSec').classList.remove('hidden');
 }
@@ -462,10 +481,10 @@ function renderHome(){
 function renderGNotice(){
   const el=$('#gNotice'); if(!el) return;
   if(state.tab==='epic'&&(state.limited||state.errors.epic)){
-    el.innerHTML='<div class="notice bad"><b>'+t('epic_limited_t')+'</b><p>'+t('epic_limited_m')+'</p><div class="nact"><button class="btn pri sm" id="nRetry">'+t('epic_limited_retry')+'</button><button class="btn ghost sm" id="nDiag">'+t('epic_limited_diag')+'</button></div></div>';
+    setHTML(el,'<div class="notice bad"><b>'+t('epic_limited_t')+'</b><p>'+t('epic_limited_m')+'</p><div class="nact"><button class="btn pri sm" id="nRetry">'+t('epic_limited_retry')+'</button><button class="btn ghost sm" id="nDiag">'+t('epic_limited_diag')+'</button></div></div>');
   } else if(state.tab==='epic'&&state.items.length&&!state.loading){
-    el.innerHTML='<div class="notice ok">'+t('epic_tab_note')+'</div>';
-  } else el.innerHTML='';
+    setHTML(el,'<div class="notice ok">'+t('epic_tab_note')+'</div>');
+  } else setHTML(el,'');
 }
 
 /* ----- details modal ----- */
@@ -626,7 +645,7 @@ function closePanel(){
 
 /* ================= navigation ================= */
 function buildGenres(){
-  $('#chips').innerHTML=GENRES.map(g=>'<button class="chip'+(state.genres.indexOf(g.k)>=0?' on':'')+'" data-g="'+g.k+'"><span class="ce">'+g.ic+'</span><span class="cn">'+gName(g)+'</span><i class="ck2">'+ic('check')+'</i></button>').join('');
+  setHTML($('#chips'),GENRES.map(g=>'<button class="chip'+(state.genres.indexOf(g.k)>=0?' on':'')+'" data-g="'+g.k+'"><span class="ce">'+g.ic+'</span><span class="cn">'+gName(g)+'</span><i class="ck2">'+ic('check')+'</i></button>').join(''));
 }
 function syncNav(){ $$('.rail-item').forEach(b=>b.classList.toggle('on',b.dataset.view===state.view)); }
 function syncFilterUI(){
@@ -651,8 +670,8 @@ function renderActiveFilters(){
   if(state.deals) p.push(['deals',t('f_deals')]);
   state.genres.forEach(k=>{ const g=GENRES.find(x=>x.k===k); if(g) p.push(['g:'+k,g.ic+' '+gName(g)]); });
   if(state.mp) p.push(['mp',mpLabel()]);
-  box.innerHTML=p.map(x=>'<button class="fpill" data-x="'+x[0]+'"><span>'+esc(x[1])+'</span>'+ic('close')+'</button>').join('');
-  const c=$('#fCount'); c.textContent=p.length; c.classList.toggle('hidden',!p.length);
+  setHTML(box,p.map(x=>'<button class="fpill" data-x="'+x[0]+'"><span>'+esc(x[1])+'</span>'+ic('close')+'</button>').join(''));
+  const c=$('#fCount'); setText(c,String(p.length)); c.classList.toggle('hidden',!p.length);
   $('#fBtn').classList.toggle('has',p.length>0);
 }
 function toggleFMenu(force){
@@ -812,7 +831,14 @@ function paintModal(){
     h='<div class="box"><div class="ic bad">!</div><h2>'+esc(t('upd_f_title'))+'</h2><p>'+esc(errMsg(u.fail))+'<br>'+esc(t('upd_f_sub'))+'</p>'
      +'<button class="go" id="mRetry">'+esc(t('upd_retry'))+'</button><button class="sec" id="mClose">'+esc(t('upd_close'))+'</button></div>';
   }
-  el.dir=lang==='ar'?'rtl':'ltr'; el.innerHTML=h; el.classList.remove('hidden');
+  el.dir=lang==='ar'?'rtl':'ltr';
+  const first=el.classList.contains('hidden')||el.dataset.k!==updModal;     // pop-in animation only when the popup first appears, never on each progress tick
+  el.dataset.k=updModal; el.classList.toggle('fresh',first);
+  if(updModal==='progress'&&!first&&el.querySelector('.pct')){               // progress: update numbers in place (no rebuild = no flicker)
+    const p=u.percent||0; setText(el.querySelector('.pct'),p+'%'); const bi=el.querySelector('.ub-bar i'); if(bi) bi.style.width=p+'%';
+    setText(el.querySelector('.ps'),u.ready?t('upd_p_ready'):t('upd_p_dl')); return;
+  }
+  setHTML(el,h); el.classList.remove('hidden');
 }
 document.addEventListener('click',e=>{
   if(!updModal) return;
@@ -860,14 +886,15 @@ async function updCheck(manual){
 function initUpdater(){
   try{ gv.updater.onProgress(onUpdProgress); }catch(e){ console.warn(e); }
   const auto=()=>{ if(SET.autoUpdate!==false) updCheck(false); };
-  setTimeout(auto,1500);                    // when the app opens
+  const afterSplash=()=>{ if(!state.booted||document.getElementById('splash')) return setTimeout(afterSplash,400); setTimeout(auto,500); };
+  setTimeout(afterSplash,1500);             // when the app opens (only once the start-up screen is gone, so the popup never fights with it)
   setInterval(auto,UPD_EVERY);              // and every 30 min while it stays open
   setInterval(()=>{ try{ if($('#sec-updates')&&!$('#sec-updates').classList.contains('hidden')) paintUpdater(); }catch(e){} },30000);
   paintUpdater();
 }
 
 /* ================= settings ================= */
-function setTheme(v){ theme=v; SET.theme=v; saveSet({theme:v}); applyTheme(); }
+function setTheme(v){ theme=v; SET.theme=v; const sv=saveSet({theme:v}); applyTheme(); try{ Promise.resolve(sv).then(syncOverlay,syncOverlay); }catch(e){} }
 function setLang(v){
   if(v===lang) return;
   lang=v; SET.lang=v; saveSet({lang:v}); try{gv.langChanged();}catch(e){}
@@ -974,6 +1001,7 @@ function bind(){
   $('#hFree').onclick=()=>preset('epicfree');
   $('#hFreeAll').onclick=()=>preset('epicfree');
   $('#hTrendAll').onclick=()=>{ if(state.tab==='all') showView('games'); else openTab('all'); };
+  document.addEventListener('click',e=>{ const x=e.target.closest('[data-ext]'); if(x){ const u=x.dataset.ext; if(/^https:\/\//i.test(u)) openExternal(u); } });
   $('#hTiles').addEventListener('click',e=>{ const b=e.target.closest('[data-preset]'); if(b) preset(b.dataset.preset); });
   $('#hGenres').addEventListener('click',e=>{ const b=e.target.closest('[data-g]'); if(b) preset('discover',b.dataset.g); });
   // epic hub
