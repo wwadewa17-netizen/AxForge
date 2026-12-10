@@ -13,6 +13,7 @@ const DEFAULTS = {
   audio: { migrated: false, micId: '', outId: '', echo: true, noise: true, agc: true, voiceOnly: false, gate: true, gateAuto: true, gateThr: -50, leveler: true, micGain: 100, monitor: false, outVol: 100, peerVol: {}, profile: 'balanced' },
   notifyFree: true,
   notifyNew: true,
+  analytics: true,
   seenNew: [],
   autoUpdate: true,
   closeToTray: false,

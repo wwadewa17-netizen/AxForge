@@ -196,6 +196,7 @@ app.on('window-all-closed', () => { if (!settings.get().closeToTray || quitting)
 app.on('activate', () => { if (!win) createWindow(); });
 
 app.whenReady().then(() => {
+  require('./analytics').ping();   // anonymous "app opened" count (Settings -> App can turn it off)
   if (!DEV) Menu.setApplicationMenu(null);
   // Only our own local UI may use the microphone (voice rooms); everything else stays denied.
   const fromApp = (url) => typeof url === 'string' && url.startsWith('file://');

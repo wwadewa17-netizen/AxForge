@@ -5,21 +5,18 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "2.3",
+  "version": "2.4",
   "releaseDate": "2026-12-10",
   "voiceServer": "",
+  "statsServer": "https://axforge-stats.wwadewa17.workers.dev",
   "notes": {
     "ar": [
-      "الإصدار 2.3",
-      "نظام تحديث احترافي بنوعين: تحديث كبير (فيرجن) وتحديث بسيط (للألعاب والنصوص) لا يحتاج من المستخدم أي شيء",
-      "التحديث البسيط لا يقاطعك: إن كان يخص الصفحة المفتوحة ينتظر حتى تنتقل لصفحة أخرى وترجع، وإن كان مهمًا يظهر تحذير «سننقلك إلى الرئيسية بسبب تحديث»",
-      "إضافة ألعاب جديدة لصفحة الصوت تصل لكل المستخدمين تلقائيًا بدون إصدار جديد"
+      "الإصدار 2.4",
+      "إحصائيات مجهولة لعدد من يفتحون البرنامج (رمز عشوائي فقط، بدون أي بيانات شخصية) ويمكن إيقافها من الإعدادات ← التطبيق"
     ],
     "en": [
-      "Version 2.3",
-      "A professional two-level update system: BIG updates (new version) and SMALL updates (games / texts) that need nothing from the user",
-      "Small updates never interrupt you: if one touches the page you are on it waits until you change page and come back; if it is important you see “we will move you to Home because of an update”",
-      "New games added to the Voice page reach every user automatically, with no new version"
+      "Version 2.4",
+      "Anonymous count of how many people open the app (random ID only, no personal data); can be turned off in Settings -> App"
     ]
   }
 }

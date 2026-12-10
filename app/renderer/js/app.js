@@ -934,7 +934,7 @@ function setLang(v){
 }
 function syncSettingsUI(){ try{ syncSetNav(); }catch(e){} try{ AXUI.sync(); }catch(e){}
   const sw=(id,on)=>{ const e=$(id); e.classList.toggle('on',!!on); e.setAttribute('aria-checked',on?'true':'false'); };
-  sw('#swSound',SET.sound.enabled); sw('#swHover',SET.sound.hover); sw('#swNotify',SET.notifyFree); sw('#swNotifyNew',SET.notifyNew!==false); sw('#swTray',SET.closeToTray); sw('#swUpd',SET.autoUpdate!==false);
+  sw('#swSound',SET.sound.enabled); sw('#swHover',SET.sound.hover); sw('#swNotify',SET.notifyFree); sw('#swNotifyNew',SET.notifyNew!==false); sw('#swTray',SET.closeToTray); sw('#swUpd',SET.autoUpdate!==false); sw('#swStats',SET.analytics!==false);
   const v=Math.round(SET.sound.volume*100); const r=$('#vol'); r.value=v; r.style.setProperty('--v',v+'%');
 }
 async function runDiag(){
@@ -1052,6 +1052,7 @@ function bind(){
   toggle('#swNotifyNew',on=>{ SET.notifyNew=on; saveSet({notifyNew:on}); });
   toggle('#swTray',on=>{ SET.closeToTray=on; saveSet({closeToTray:on}); });
   toggle('#swUpd',on=>{ SET.autoUpdate=on; saveSet({autoUpdate:on}); });
+  toggle('#swStats',on=>{ SET.analytics=on; saveSet({analytics:on}); });
   $('#ubBtn').addEventListener('click',()=>{ if(inVoice()||!(UPD.info&&UPD.info.canUpdate)) openModal('ask'); else updGo(); });
   $('#ubCheck').addEventListener('click',()=>updCheck(true));
   let vt=null, lastTick=0;
