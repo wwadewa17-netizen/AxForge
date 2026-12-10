@@ -717,7 +717,7 @@ function preset(p,genre){
 
 
 /* ================= settings side navigation ================= */
-const SN_SECS=['look','sound','audio','app','updates','about'];
+const SN_SECS=['look','sound','audio','app','updates','support'];
 let curSec=SN_SECS[0];
 function syncSetNav(){
   const set=(id,html,cls)=>{ const e=document.getElementById(id); if(!e) return; e.innerHTML=html; e.className='sn-st'+(cls?' '+cls:''); };
@@ -731,8 +731,6 @@ function syncSetNav(){
   set('snApp',n+'/3',n?'ok':'off');
   set('snDiag','');
   if(!(UPD&&(UPD.state==='available'||UPD.state==='ready'))) set('snUpdates',esc(($('#railVer')||{}).textContent||''));
-  const v=($('#railVer')||{}).textContent||''; set('snAbout',esc(v));
-  const sv=$('#snVer'); if(sv) sv.textContent=($('#aboutVer')||{}).textContent||'';
 }
 function markSec(id){ $$('#setNav .sn-item').forEach(b=>b.classList.toggle('on',b.dataset.go===id)); }
 /* each tab shows only its own sections */
@@ -749,11 +747,11 @@ function goSec(id){
 }
 
 /* ================= in-app updater (ported from StreamExtra) =================
-   Page (hero + tiles + details) · popup (ask -> progress -> error) · check on start + every 30 min.
+   Page (hero + tiles + details) · popup (ask -> progress -> error) · check on start + every 10 min · installs automatically.
    "Update now": the launcher (AxForge.exe --update) downloads the new files into the folder chosen in Setup,
    progress shows here, then the app closes and re-opens by itself. */
-let UPD={state:'idle',info:null,percent:0,ready:false,fail:null,checkedAt:0}, updBusy=false, updDismissed=null, updModal=null, updToasted=null;
-const UPD_EVERY=30*60*1000;
+let UPD={state:'idle',info:null,percent:0,ready:false,fail:null,checkedAt:0}, updBusy=false, updDismissed=null, updModal=null, updToasted=null, updAutoTried=null;
+const UPD_EVERY=10*60*1000;
 const locale=()=>lang==='ar'?'ar-u-nu-latn':'en-GB';
 function fmtTime(ts){ if(!ts) return '—'; try{ return new Date(ts).toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 function fmtDay(d){ if(!d) return t('upd_date_unk'); try{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(d); const dt=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(d); return isNaN(dt)?String(d):dt.toLocaleDateString(locale(),{year:'numeric',month:'long',day:'numeric'}); }catch(e){ return String(d); } }
@@ -876,7 +874,10 @@ async function updCheck(manual){
   if(i.error){ UPD.state='error'; UPD.fail=i.error; }
   else if(i.available){
     UPD.state='available';
-    if(manual||updDismissed!==i.latest){
+    const auto=!manual&&i.canUpdate&&SET.autoUpdate!==false&&updAutoTried!==i.latest;
+    if(auto){                                  // fully automatic: no popup, no click — the update downloads and the app re-opens itself
+      if(!inVoice()){ updAutoTried=i.latest; try{ SFX.play('on'); }catch(e){} updGo(); }   // inside a voice room: wait, retried at the next check
+    }else if(manual||updDismissed!==i.latest){
       if(updToasted!==i.latest){ updToasted=i.latest; try{ SFX.play('on'); }catch(e){} }
       openModal('ask');
     }
@@ -888,7 +889,7 @@ function initUpdater(){
   const auto=()=>{ if(SET.autoUpdate!==false) updCheck(false); };
   const afterSplash=()=>{ if(!state.booted||document.getElementById('splash')) return setTimeout(afterSplash,400); setTimeout(auto,500); };
   setTimeout(afterSplash,1500);             // when the app opens (only once the start-up screen is gone, so the popup never fights with it)
-  setInterval(auto,UPD_EVERY);              // and every 30 min while it stays open
+  setInterval(auto,UPD_EVERY);              // and every 10 min while it stays open
   setInterval(()=>{ try{ if($('#sec-updates')&&!$('#sec-updates').classList.contains('hidden')) paintUpdater(); }catch(e){} },30000);
   paintUpdater();
 }
@@ -1010,6 +1011,11 @@ function bind(){
   $('#eLauncher').onclick=()=>openExternal('com.epicgames.launcher://store');
   $('#eClaimAll').onclick=async()=>{ SFX.play('free'); for(const it of epicFree.now){ openExternal(it.url); await sleep(500); } };
 
+  // support tab
+  const SUPPORT_URL='https://discord.gg/ZGXqTTqXE';
+  const copyTxt=(txt,msg)=>{ gv.copy(txt).then(()=>toast(msg,'ok'),()=>toast(txt)); };
+  $('#supportCopy').onclick=()=>copyTxt(SUPPORT_URL,t('t_copied'));
+  $('#sysCopy').onclick=()=>copyTxt($('#aboutVer').textContent||'',t('sysinfo_copied'));
   // settings side navigation
   $('#setNav').addEventListener('click',e=>{ const b=e.target.closest('[data-go]'); if(b) goSec(b.dataset.go); });
   // settings

@@ -877,7 +877,6 @@ const VOICE=(()=>{
       const g=e.target.closest('.vg'); if(g&&ui.mode==='lobby'){ openGame(g.dataset.g); return; }
       if(e.target.closest('#vgBack')){ backToLobby(); return; }
       if(e.target.closest('#vgCreate')){ openCreate(ui.game); return; }
-      if(e.target.closest('#vNewRoom')){ openCreate(ui.mode==='game'?ui.game:''); return; }
       const j=e.target.closest('[data-join]'); if(j){ joinFromList(j.dataset.join); return; }
       if(e.target.closest('#vgJoinCode')){ const c=cleanCode($('#vgCode').value); if(c) requestJoin({game:ui.game,code:c}); else $('#vgCode').focus(); return; }
       const k=e.target.closest('[data-kick]'); if(k){ send({t:'kick',id:k.dataset.kick}); return; }

@@ -5,23 +5,23 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "2.6",
+  "version": "2.7",
   "releaseDate": "2026-12-10",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 2.6",
-      "إصلاح الرمشة: لا تختفي العناصر وتظهر من جديد عند التنقّل بين الصفحات (الرئيسية / الألعاب / الصوت) أو عند فتح البرنامج، وشاشة التحميل ونافذة التحديث بلا وميض",
-      "صفحة الصوت: زر «إنشاء غرفة» في الأعلى، وإصلاح زر نسخ الكود، وشريط عدد الأعضاء بتصميم جديد، وإزالة عدّاد اللاعبين من بطاقات الألعاب",
-      "الصفحة الرئيسية: روابط موقعنا وتيك توك",
-      "إصلاح شريط العنوان: أزرار النافذة تتبع لون الموقع فورًا عند تغيير الثيم أو لون الخلفية"
+      "الإصدار 2.7",
+      "التحديث صار تلقائيًا بالكامل: يفحص البرنامج كل 10 دقائق، وإذا وجد إصدارًا جديدًا يحمّله ويُعيد فتح نفسه بدون أي ضغطة (وإذا كنت داخل غرفة صوتية ينتظر حتى تخرج)",
+      "صفحة الصوت: حذف زر «إنشاء غرفة» من أعلى الصفحة (الإنشاء من داخل كل لعبة)",
+      "الإعدادات: حذف تبويب «حول التطبيق» وترتيب الإعدادات بشكل أنظف",
+      "الإعدادات ← الدعم الفني: «إذا احتجت أي شيء افتح تكت في الديسكورد» مع زر فتح الرابط ونسخه، وبطاقة «معلومات النسخة»"
     ],
     "en": [
-      "Version 2.6",
-      "Flicker fix: nothing disappears and pops back when you switch pages (Home / Games / Voice) or when the app opens; the start-up screen and the update popup no longer flash",
-      "Voice page: \"Create room\" button at the top, copy-code fix, redesigned member-count bar, player counts removed from game cards",
-      "Home page: links to our website and TikTok",
-      "Title bar fix: the window buttons follow the site colour instantly when the theme or background tint changes"
+      "Version 2.7",
+      "Fully automatic updates: the app checks every 10 minutes and, when a new version is out, downloads it and re-opens itself with no clicks (if you are in a voice room it waits until you leave)",
+      "Voice page: removed the \"Create room\" button from the top of the page (create rooms from inside each game)",
+      "Settings: removed the \"About\" tab and tidied the settings layout",
+      "Settings → Support: \"Need anything? Open a ticket on our Discord\" with open-link and copy-link buttons, plus a \"Version info\" card"
     ]
   }
 }

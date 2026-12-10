@@ -1043,11 +1043,7 @@ input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;b
 
 
 /* ===================== v2.6 — voice: create room, member bar, copy code, home links ===================== */
-.vhead .vh-new{padding:12px 24px;font-size:15px;border-radius:15px;gap:10px;box-shadow:0 10px 26px rgba(var(--accrgb),.35)}
-.vhead .vh-new .ico{width:19px;height:19px}
-.vhead .vh-new:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(var(--accrgb),.5)}
-@media(max-width:700px){.vhead .vh-new{width:100%;justify-content:center}}
-
+@media(max-width:700px){
 /* member bar (rooms list + inside a room) */
 .occ{display:inline-flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:96px;direction:ltr;--oc:var(--ok)}
 .occ.high{--oc:var(--warn)}.occ.full{--oc:var(--bad)}
@@ -1107,3 +1103,16 @@ input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;b
 .hl-btns .btn .ico:first-child{width:18px;height:18px}
 .hl-tt{border-color:rgba(255,255,255,.18)}
 .hl-tt:hover{border-color:#25f4ee;box-shadow:-3px 0 0 #25f4ee,3px 0 0 #fe2c55}
+
+/* support tab */
+.sup-card{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:18px 20px;border-radius:18px;border:1px solid rgba(var(--accrgb),.35);background:linear-gradient(135deg,rgba(var(--accrgb),.14),rgba(34,211,238,.05))}
+.sup-ic{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:rgba(var(--accrgb),.2);color:var(--acc2)}
+.sup-ic .ico{width:26px;height:26px}
+.sup-tx{flex:1 1 240px;min-width:0}
+.sup-tx b{display:block;font-size:16px;font-weight:800}
+.sup-tx small{display:block;color:var(--mut);font-size:12.5px;margin:3px 0 6px}
+.sup-link{display:inline-block;direction:ltr;font-size:12.5px;font-weight:700;color:var(--acc2);padding:2px 10px;border-radius:99px;border:1px solid var(--line2);background:var(--panel2)}
+.sup-act{display:flex;gap:8px;flex-wrap:wrap}
+.sup-act .btn{gap:8px}
+[data-theme=xmas] .sup-card{border-color:rgba(245,196,81,.3);background:linear-gradient(135deg,rgba(229,57,59,.14),rgba(245,196,81,.06))}
+@media(max-width:760px){.sup-act{width:100%}.sup-act .btn{flex:1}}

@@ -35,7 +35,7 @@
     <button class="rail-item" data-view="voice"><i class="ico" data-ic="headset"></i><span data-i="nav_voice"></span><b class="badge vlive hidden" id="voiceBadge"></b></button>
     <div class="rail-sp"></div>
     <button class="rail-item" data-view="settings"><i class="ico" data-ic="cog"></i><span data-i="nav_settings"></span></button>
-    <div class="rail-ver" id="railVer">v2.6</div>
+    <div class="rail-ver" id="railVer">v2.7</div>
   </nav>
 
   <div class="stage" id="stage">
@@ -192,7 +192,6 @@
           <p data-i="v_sub"></p>
         </div>
         <div class="vstat" id="vStat"><i class="dot wait" id="vDot"></i><span id="vStatTxt"></span></div>
-        <button class="btn pri lg vh-new" id="vNewRoom" type="button"><i class="ico" data-ic="plus"></i><span data-i="v_create"></span></button>
       </section>
 
       <div id="vNotice"></div>
@@ -225,7 +224,7 @@
         <button class="sn-item" data-go="audio"><i class="ico" data-ic="mic"></i><b data-i="set_audio"></b><em class="sn-st" id="snAudio"></em></button>
         <button class="sn-item" data-go="app"><i class="ico" data-ic="bell"></i><b data-i="set_app"></b><em class="sn-st" id="snApp"></em></button>
         <button class="sn-item" data-go="updates"><i class="ico" data-ic="bolt"></i><b data-i="set_updates"></b><em class="sn-st" id="snUpdates"></em></button>
-        <button class="sn-item" data-go="about"><i class="ico" data-ic="info"></i><b data-i="set_about"></b><em class="sn-st" id="snAbout"></em></button>
+        <button class="sn-item" data-go="support"><i class="ico" data-ic="headset"></i><b data-i="set_support"></b></button>
       </nav>
 
       <div class="set-body">
@@ -326,10 +325,23 @@
         <div class="srow"><div class="tx"><b data-i="upd_auto"></b><small data-i="upd_auto_d"></small></div><button class="sw" id="swUpd" role="switch"></button></div>
       </section>
 
-      <section class="sset" id="sec-about" data-grp="about">
-        <h3><i class="ico" data-ic="info"></i><span data-i="set_about"></span></h3>
-        <p data-i="about_text" style="margin-bottom:6px"></p>
-        <p id="aboutVer" style="margin:0;direction:ltr;text-align:start"></p>
+      <section class="sset" id="sec-support" data-grp="support">
+        <h3><i class="ico" data-ic="headset"></i><span data-i="set_support"></span></h3>
+        <p data-i="support_d"></p>
+        <div class="sup-card">
+          <span class="sup-ic"><i class="ico" data-ic="chat"></i></span>
+          <div class="sup-tx"><b data-i="support_title"></b><small data-i="support_sub"></small><span class="sup-link" dir="ltr">discord.gg/ZGXqTTqXE</span></div>
+          <div class="sup-act">
+            <button class="btn pri sm" id="supportBtn" type="button" data-ext="https://discord.gg/ZGXqTTqXE"><i class="ico" data-ic="ext"></i><span data-i="support_btn"></span></button>
+            <button class="btn ghost sm" id="supportCopy" type="button"><i class="ico" data-ic="copy"></i><span data-i="support_copy"></span></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="sset" id="sec-sysinfo" data-grp="support">
+        <h3><i class="ico" data-ic="info"></i><span data-i="sysinfo_title"></span></h3>
+        <p data-i="sysinfo_d"></p>
+        <div class="srow"><div class="tx"><b data-i="sysinfo_ver"></b><small id="aboutVer" dir="ltr" style="display:block;text-align:start"></small></div><button class="btn ghost sm" id="sysCopy" type="button"><i class="ico" data-ic="copy"></i><span data-i="sysinfo_copy"></span></button></div>
       </section>
       </div>
     </main>
