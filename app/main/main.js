@@ -6,7 +6,7 @@ const http = require('./http');
 const epic = require('./epic');
 const updater = require('./updater');
 const newgames = require('./newgames');
-const content = require('./content');
+const games = require('./games');
 const os = require('os');
 
 const DEV = process.argv.includes('--dev');
@@ -160,7 +160,7 @@ handle('win:titlebar', (color, symbolColor) => {
   try { win.setTitleBarOverlay({ color: c, symbolColor: sc, height: 44 }); win.setBackgroundColor(c); settings.set({ tbOverlay: { color: c, symbolColor: sc } }); } catch (e) { return false; }
   return true;
 });
-handle('content:get', () => content.get());
+handle('games:get', () => games.get());
 handle('net:request', (req) => http.request(req));
 handle('epic:search', (vars) => epic.search(vars));
 handle('epic:free', (force) => epic.freeGames(!!force));
@@ -191,12 +191,11 @@ handle('voice:config', async () => { const r = await updater.voiceRemote().catch
 handle('voice:host', async () => ({ ok: await startVoiceServer(), ips: lanIps(), port: VOICE_PORT }));
 
 app.on('second-instance', () => showWindow());
-app.on('before-quit', () => { quitting = true; updater.stop(); newgames.stop(); content.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
+app.on('before-quit', () => { quitting = true; updater.stop(); newgames.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
 app.on('window-all-closed', () => { if (!settings.get().closeToTray || quitting) app.quit(); });
 app.on('activate', () => { if (!win) createWindow(); });
 
 app.whenReady().then(() => {
-  require('./analytics').ping();   // anonymous "app opened" count (Settings -> App can turn it off)
   if (!DEV) Menu.setApplicationMenu(null);
   // Only our own local UI may use the microphone (voice rooms); everything else stays denied.
   const fromApp = (url) => typeof url === 'string' && url.startsWith('file://');
@@ -223,5 +222,4 @@ app.whenReady().then(() => {
   createTray();
   epic.startScheduler(() => showWindow('epic'));
   newgames.start(() => showWindow('games'));
-  content.start((u) => { try { if (win && !win.isDestroyed()) win.webContents.send('content:changed', u); } catch (e) { /* ignore */ } });   // u = { content, affects, apply, rev }
 });

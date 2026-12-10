@@ -83,13 +83,6 @@ function applyBg(){
   const r=$('#bgHue'); if(r) r.value=(h===null||h===undefined)?0:h;
 }
 function setBgHue(h){ SET.bgHue=h; saveSet({bgHue:h}); applyBg(); syncOverlay(); }
-/* text overrides from content.json (GitHub): only keys that already exist, plain text */
-function applyRemoteStrings(st){
-  let changed=false;
-  ['ar','en'].forEach(l=>{ const o=st&&st[l]; if(!o||!I18N[l]) return; Object.keys(o).forEach(k=>{ if(k in I18N[l]&&I18N[l][k]!==o[k]){ I18N[l][k]=o[k]; changed=true; } }); });
-  if(changed){ try{ applyLang(); }catch(e){} }
-}
-window.applyRemoteStrings=applyRemoteStrings;
 function applyLang(){ try{ syncSetNav(); }catch(e){}
   const h=document.documentElement; h.lang=lang; h.dir=lang==='ar'?'rtl':'ltr'; document.title=t('title');
   applyStatic(); $$('#optLang .opt,#qLang button').forEach(b=>b.classList.toggle('on',b.dataset.lg===lang));
@@ -667,7 +660,6 @@ function toggleFMenu(force){
   m.classList.toggle('hidden',!open); $('#fBtn').setAttribute('aria-expanded',open?'true':'false'); $('#fBtn').classList.toggle('open',open);
 }
 function showView(v){
-  if(LIVE.pending) liveApply();                     // a simple update that was waiting for the user to change page (see LIVE)
   state.view=v; try{ toggleFMenu(false); }catch(e){}
   $('#viewHome').classList.toggle('hidden',v!=='home');
   $('#viewGames').classList.toggle('hidden',v!=='games');
@@ -874,51 +866,6 @@ function initUpdater(){
   paintUpdater();
 }
 
-/* ================= simple (live) updates =================
-   app/content.json on GitHub (voice game list + texts) changes WITHOUT a new version and WITHOUT the update screen.
-   main/content.js fetches it and tells us which pages the change touches (affects: 'voice' = games list, 'all' = texts) and how urgent it is (apply).
-   It is never applied under the user's hands:
-     - a page the user is NOT looking at          -> applied silently, at once
-     - the page the user IS on (or texts = 'all') -> it waits, and is applied the moment the user changes page
-                                                     (Games -> Home -> Games: the new data is there)
-     - apply:'now' (important)                    -> warning "we will move you to Home because of an update", short countdown, then Home + applied
-   Moving the user to Home never drops a voice room (the mini bar keeps it alive). */
-const LIVE={pending:null,cd:null,left:0}, LIVE_SECS=8;
-const liveHit=p=>p.affects.includes('all')||p.affects.includes(state.view);
-function liveStopCd(){ if(LIVE.cd){ clearInterval(LIVE.cd); LIVE.cd=null; } const b=$('#liveBar'); if(b) b.classList.add('hidden'); }
-function liveApply(){
-  const p=LIVE.pending; if(!p) return;
-  LIVE.pending=null; liveStopCd();
-  try{ VOICE.applyContent(p.content); }catch(e){ console.warn(e); }
-  if(p.affects.includes('all')){ try{ renderFree(); renderEpicHub(); render(); renderGNotice(); syncSetNav(); paintUpdater(); }catch(e){ console.warn(e); } }
-  try{ renderHome(); }catch(e){}
-}
-function liveBar(){
-  const b=$('#liveBar'); if(!b) return;
-  b.dir=lang==='ar'?'rtl':'ltr';
-  b.innerHTML='<span class="lb-ic">'+(ICONS.bolt||'')+'</span><span class="lb-tx">'+esc(t('live_warn',{s:LIVE.left}))+'</span><button id="liveGo" class="lb-go">'+esc(t('live_now'))+'</button>';
-  b.classList.remove('hidden');
-}
-function liveGoHome(){ liveStopCd(); showView('home'); }     // showView() applies whatever is pending
-function liveWarn(){
-  if(state.view==='home'){ liveApply(); return; }            // already on Home: nothing to move
-  if(LIVE.cd) return;
-  LIVE.left=LIVE_SECS; liveBar(); try{ SFX.play('toast'); }catch(e){}
-  LIVE.cd=setInterval(()=>{ LIVE.left--; if(LIVE.left<=0) liveGoHome(); else liveBar(); },1000);
-}
-function liveArrived(u){
-  if(!u||!u.content) return;
-  const old=LIVE.pending, aff=Array.from(new Set(((old&&old.affects)||[]).concat(u.affects||[])));
-  LIVE.pending={content:u.content,affects:aff,apply:((old&&old.apply==='now')||u.apply==='now')?'now':'next',rev:u.rev};
-  const p=LIVE.pending;
-  if(!state.booted||!aff.length||!liveHit(p)){ liveApply(); return; }   // still starting up / only the revision changed / user is on another page
-  if(p.apply==='now') liveWarn();                                         // otherwise: wait for the next page change (hook in showView)
-}
-function initLive(){
-  try{ if(gv.content) gv.content.onChanged(liveArrived); }catch(e){ console.warn(e); }
-  document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#liveGo')) liveGoHome(); });
-}
-
 /* ================= settings ================= */
 function setTheme(v){ theme=v; SET.theme=v; saveSet({theme:v}); applyTheme(); }
 function setLang(v){
@@ -934,7 +881,7 @@ function setLang(v){
 }
 function syncSettingsUI(){ try{ syncSetNav(); }catch(e){} try{ AXUI.sync(); }catch(e){}
   const sw=(id,on)=>{ const e=$(id); e.classList.toggle('on',!!on); e.setAttribute('aria-checked',on?'true':'false'); };
-  sw('#swSound',SET.sound.enabled); sw('#swHover',SET.sound.hover); sw('#swNotify',SET.notifyFree); sw('#swNotifyNew',SET.notifyNew!==false); sw('#swTray',SET.closeToTray); sw('#swUpd',SET.autoUpdate!==false); sw('#swStats',SET.analytics!==false);
+  sw('#swSound',SET.sound.enabled); sw('#swHover',SET.sound.hover); sw('#swNotify',SET.notifyFree); sw('#swNotifyNew',SET.notifyNew!==false); sw('#swTray',SET.closeToTray); sw('#swUpd',SET.autoUpdate!==false);
   const v=Math.round(SET.sound.volume*100); const r=$('#vol'); r.value=v; r.style.setProperty('--v',v+'%');
 }
 async function runDiag(){
@@ -1052,7 +999,6 @@ function bind(){
   toggle('#swNotifyNew',on=>{ SET.notifyNew=on; saveSet({notifyNew:on}); });
   toggle('#swTray',on=>{ SET.closeToTray=on; saveSet({closeToTray:on}); });
   toggle('#swUpd',on=>{ SET.autoUpdate=on; saveSet({autoUpdate:on}); });
-  toggle('#swStats',on=>{ SET.analytics=on; saveSet({analytics:on}); });
   $('#ubBtn').addEventListener('click',()=>{ if(inVoice()||!(UPD.info&&UPD.info.canUpdate)) openModal('ask'); else updGo(); });
   $('#ubCheck').addEventListener('click',()=>updCheck(true));
   let vt=null, lastTick=0;
@@ -1077,7 +1023,7 @@ async function boot(){
   window.addEventListener('focus',syncOverlay); setTimeout(syncOverlay,600);
   paintIcons(); applyTheme(); applyLang(); buildGenres(); bind(); try{ AXA.init({get:()=>SET,save:saveSet}); }catch(e){ console.warn(e); } try{ VOICE.init(); }catch(e){ console.warn(e); } try{ AXUI.init(); }catch(e){ console.warn(e); } syncSettingsUI();
   try{ const i=await gv.info(); $('#aboutVer').textContent='AxForge v'+i.version+' · Electron '+i.electron+' · Chromium '+i.chrome; $('#railVer').textContent='v'+i.version; syncSetNav(); }catch(e){}
-  initUpdater(); initLive();
+  initUpdater();
   set(10,'sp_init'); await sleep(350);
   set(32,'sp_steam');
   let sOk=true,eOk=true;

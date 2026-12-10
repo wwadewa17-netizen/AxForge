@@ -16,7 +16,7 @@ const VOICE=(()=>{
      r = rank inside its group.  Steam: ranked by the highest concurrent-player figure found in Dec 2026 (SteamDB / SteamCharts: 2026 peak, or 30-day peak when no 2026 peak was published).
      Epic publishes no player counts, so Epic is ranked by the order of the Epic Games Store "Most Played" list (a game that is on both stores is listed once, under Steam).
      k = that Steam peak.  A game whose picture can't be loaded is removed from the list automatically. */
-  /* The three featured rooms live here; every other game comes from content.json (bundled copy, refreshed from GitHub by main/content.js without any app update). */
+  /* The three featured rooms live here; every other game comes from app/games.json (validated by main/games.js; it changes only with a new version). */
   const FEATURED=[
     {id:'talk',        n:'Talk',                ar:'التكلم',              c:['#ec4899','#7c3aed'],e:'🎙️',loc:1,feat:1},
     {id:'chatting',    n:'Just Chatting',       ar:'دردشة',               c:['#14b8a6','#6366f1'],e:'💬',loc:1,feat:1},
@@ -872,14 +872,12 @@ const VOICE=(()=>{
   }
 
   /* ================= public API (called by app.js) ================= */
-  function applyContent(c){
-    if(!c) return;
-    setGames(c.games); DEAD.clear();
-    try{ if(c.strings&&window.applyRemoteStrings) applyRemoteStrings(c.strings); }catch(e){}
+  function applyGames(list){
+    setGames(list); DEAD.clear();
     const el=$('#vLobby'); if(el){ el.innerHTML=''; if(ui.mode==='lobby') renderLobby(); }
   }
   function init(){
-    try{ if(gv.content) gv.content.get().then(applyContent).catch(()=>{}); }catch(e){}      // later changes are handed over by app.js (LIVE: simple updates) at a safe moment
+    try{ if(gv.games) gv.games.get().then(applyGames).catch(()=>{}); }catch(e){}
     SHARE.init({open:openModal,close:closeModal,inRoom:()=>!!room,name:id=>id==='me'?myName():((peers.get(id)||{}).name||'?'),sink:applySink,
       onStart:()=>shareAll(),onStop:()=>unshareAll(),changed:()=>renderCall()});
     bind(); renderMain();
@@ -897,5 +895,5 @@ const VOICE=(()=>{
     const el=document.querySelector('[data-vol="'+(window.CSS&&CSS.escape?CSS.escape(id):id)+'"]');          // keep the slider in the room view in step
     if(el){ el.value=v; const o=el.nextElementSibling; if(o) o.textContent=Math.round(v)+'%'; }
   }
-  return {init,onView,rerender,applyContent,inRoom:()=>!!room,peers:()=>[...peers.values()].map(p=>({id:p.id,name:p.name,vol:p.vol})),setPeerVolume};
+  return {init,onView,rerender,inRoom:()=>!!room,peers:()=>[...peers.values()].map(p=>({id:p.id,name:p.name,vol:p.vol})),setPeerVolume};
 })();
