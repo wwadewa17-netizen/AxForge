@@ -786,26 +786,30 @@ const VOICE=(()=>{
   }
 
   function openCreate(pre){
+    /* the room is always created inside the game page that was open, so there is no game picker */
     const list=GAMES.filter(g=>!DEAD.has(g.id));
-    let gid=(pre&&list.some(g=>g.id===pre))?pre:(list.some(g=>g.id==='talk')?'talk':(list[0]&&list[0].id)||'talk');
+    const gid=(pre&&list.some(g=>g.id===pre))?pre:(list.some(g=>g.id==='talk')?'talk':(list[0]&&list[0].id)||'talk');
     let priv=false, size=Math.min(5,MAXR);
-    const opts=list.map(g=>'<option value="'+esc(g.id)+'"'+(g.id===gid?' selected':'')+'>'+g.e+'  '+esc(gName(g))+'</option>').join('');
     const g0=gOf(gid);
-    openModal('<h3>'+ic('plus')+esc(t('v_create'))+'</h3>'
-      +'<div class="vf"><label>'+esc(t('v_pick_game'))+'</label><div class="vcg"><div class="vc-game" id="vcgArt" style="'+gStyle(g0)+'">'+artImg(g0,'card')+'<span>'+g0.e+'</span></div>'
-        +'<select id="vcGame" class="vcg-sel">'+opts+'</select></div></div>'
-      +'<div class="vf"><label>'+esc(t('v_room_name'))+'</label><input id="vcName" maxlength="32" autocomplete="off" placeholder="'+esc(t('v_room_name_ph'))+'"></div>'
-      +'<div class="vf"><label>'+esc(t('v_room_size'))+'</label><div class="vsize">'
-        +'<button type="button" class="vs-step" data-d="-1" aria-label="-">−</button>'
-        +'<div class="vs-main"><div class="vs-num"><b id="vcSizeV">'+size+'</b><span>'+esc(t('v_persons'))+'</span></div><div class="vs-segs" id="vcSegs"></div></div>'
-        +'<button type="button" class="vs-step" data-d="1" aria-label="+">+</button></div></div>'
-      +'<div class="vf"><label>'+esc(t('v_room_type'))+'</label><div class="vtype" id="vcType">'
-        +'<button type="button" class="on" data-p="0">'+ic('users')+'<span><b>'+esc(t('v_public'))+'</b><small>'+esc(t('v_public_d'))+'</small></span></button>'
-        +'<button type="button" data-p="1">'+ic('lock')+'<span><b>'+esc(t('v_private'))+'</b><small>'+esc(t('v_private_d'))+'</small></span></button></div></div>'
-      +'<div class="vf hidden" id="vcCodeBox"><label>'+esc(t('v_room_code'))+'</label><div class="vrow"><input id="vcCode" class="vcode-in" maxlength="12" autocomplete="off" spellcheck="false">'
-        +'<button type="button" class="btn ghost sm" id="vcGen" title="'+esc(t('v_gen'))+'">'+ic('refresh')+'<span>'+esc(t('v_gen'))+'</span></button>'
-        +'<button type="button" class="btn ghost sm vcopy" id="vcCopy" title="'+esc(t('v_copy_code'))+'">'+ic('copy')+'<span data-cl="'+esc(t('v_copy_code'))+'">'+esc(t('v_copy_code'))+'</span></button></div><small>'+esc(t('v_code_hint'))+'</small></div>'
-      +'<div class="vm-foot"><button type="button" class="btn ghost" data-vm="close">'+esc(t('v_cancel'))+'</button><button type="button" class="btn pri lg" id="vcGo">'+ic('plus')+'<span>'+esc(t('v_create_go'))+'</span></button></div>',()=>{
+    openModal('<div class="vcr">'
+      +'<div class="vcr-head" style="'+gStyle(g0)+'">'+artImg(g0,'hero')+'<span class="vcr-emoji">'+g0.e+'</span>'
+        +'<button type="button" class="vcr-x" data-vm="close" aria-label="'+esc(t('v_cancel'))+'">'+ic('close')+'</button>'
+        +'<div class="vcr-ht"><small>'+esc(t('v_create'))+'</small><h3>'+esc(gName(g0))+'</h3></div></div>'
+      +'<div class="vcr-body">'
+        +'<div class="vf"><label for="vcName">'+esc(t('v_room_name'))+'</label><input id="vcName" maxlength="32" autocomplete="off" placeholder="'+esc(t('v_room_name_ph'))+'"></div>'
+        +'<div class="vf"><label>'+esc(t('v_room_size'))+'</label><div class="vsize">'
+          +'<button type="button" class="vs-step" data-d="-1" aria-label="-">−</button>'
+          +'<div class="vs-main"><div class="vs-num"><b id="vcSizeV">'+size+'</b><span>'+esc(t('v_persons'))+'</span></div><div class="vs-segs" id="vcSegs"></div></div>'
+          +'<button type="button" class="vs-step" data-d="1" aria-label="+">+</button></div></div>'
+        +'<div class="vf"><label>'+esc(t('v_room_type'))+'</label><div class="vtype" id="vcType">'
+          +'<button type="button" class="on" data-p="0"><i class="vt-ico">'+ic('users')+'</i><span><b>'+esc(t('v_public'))+'</b><small>'+esc(t('v_public_d'))+'</small></span></button>'
+          +'<button type="button" data-p="1"><i class="vt-ico">'+ic('lock')+'</i><span><b>'+esc(t('v_private'))+'</b><small>'+esc(t('v_private_d'))+'</small></span></button></div></div>'
+        +'<div class="vf vcr-code hidden" id="vcCodeBox"><label>'+esc(t('v_room_code'))+'</label><div class="vrow"><input id="vcCode" class="vcode-in" maxlength="12" autocomplete="off" spellcheck="false">'
+          +'<button type="button" class="btn ghost sm" id="vcGen" title="'+esc(t('v_gen'))+'">'+ic('refresh')+'<span>'+esc(t('v_gen'))+'</span></button>'
+          +'<button type="button" class="btn ghost sm vcopy" id="vcCopy" title="'+esc(t('v_copy_code'))+'">'+ic('copy')+'<span data-cl="'+esc(t('v_copy_code'))+'">'+esc(t('v_copy_code'))+'</span></button></div><small>'+esc(t('v_code_hint'))+'</small></div>'
+        +'<div class="vcr-foot"><button type="button" class="btn pri lg" id="vcGo">'+ic('plus')+'<span>'+esc(t('v_create_go'))+'</span></button>'
+          +'<button type="button" class="btn ghost lg" data-vm="close">'+esc(t('v_cancel'))+'</button></div>'
+      +'</div></div>',()=>{
         const paintSize=()=>{
           $('#vcSizeV').textContent=size;
           let h=''; for(let i=1;i<=MAXR;i++) h+='<i data-n="'+i+'"'+(i<=size?' class="on"':'')+'></i>';
@@ -815,9 +819,7 @@ const VOICE=(()=>{
         paintSize();
         $$('.vs-step').forEach(b=>b.onclick=()=>{ size=Math.max(2,Math.min(MAXR,size+(+b.dataset.d))); paintSize(); });
         $('#vcSegs').onclick=e=>{ const i=e.target.closest('i[data-n]'); if(!i) return; size=Math.max(2,Math.min(MAXR,+i.dataset.n)); paintSize(); };
-        const art=()=>{ const g=gOf(gid), box=$('#vcgArt'); box.style.cssText=gStyle(g); box.classList.remove('has-img'); box.innerHTML=artImg(g,'card')+'<span>'+g.e+'</span>'; artKick(box); };
-        artKick($('#vcgArt'));
-        $('#vcGame').onchange=e=>{ gid=e.target.value; art(); };
+        artKick($('.vcr-head'));
         $$('#vcType button').forEach(b=>b.onclick=()=>{
           priv=b.dataset.p==='1'; $$('#vcType button').forEach(x=>x.classList.toggle('on',x===b));
           $('#vcCodeBox').classList.toggle('hidden',!priv);

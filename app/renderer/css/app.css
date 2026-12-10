@@ -1068,12 +1068,40 @@ input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;b
 .vc-code.done{border-color:var(--ok)}.vc-code.done .vcc-b{background:var(--ok)}
 .vc-right{flex-wrap:wrap}
 
-/* create-room modal */
-.vcg{display:flex;align-items:center;gap:12px}
-.vcg .vc-game{width:46px;height:46px;border-radius:13px;font-size:22px}
-.vcg-sel{flex:1;height:46px;padding:0 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line2);outline:0;font-size:14.5px;font-weight:700;color:inherit;cursor:pointer}
-.vcg-sel:focus{border-color:var(--acc);box-shadow:0 0 0 4px rgba(var(--accrgb),.16)}
-.vcg-sel option{background:var(--bg2);color:var(--txt)}
+/* create-room modal (redesigned: game banner, no game picker) */
+.vm-card:has(.vcr){padding:0;width:min(480px,100%);overflow-x:hidden}
+.vcr-head{position:relative;display:flex;align-items:flex-end;min-height:132px;padding:20px 24px;color:#fff;overflow:hidden;background:linear-gradient(135deg,var(--c1),var(--c2))}
+.vcr-head .gart{object-position:center 22%}
+.vcr-head::after{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(3,6,24,.72),rgba(3,6,24,.08) 78%),radial-gradient(240px 140px at 92% 0%,rgba(255,255,255,.22),transparent 70%)}
+.vcr-head.has-img .vcr-emoji{display:none}
+.vcr-emoji{position:absolute;z-index:2;inset-inline-end:24px;top:16px;font-size:60px;opacity:.9;filter:drop-shadow(0 8px 18px rgba(0,0,0,.4))}
+.vcr-ht{position:relative;z-index:2}
+.vcr-ht small{display:block;font-size:12px;font-weight:800;letter-spacing:.4px;opacity:.85}
+.vm-card .vcr-ht h3{display:block;margin:2px 0 0;font-size:25px;font-weight:900;text-shadow:0 3px 14px rgba(0,0,0,.5)}
+.vcr-x{position:absolute;z-index:3;inset-inline-start:14px;top:14px;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);transition:.2s}
+.vcr-x:hover{background:rgba(0,0,0,.6);transform:rotate(90deg)}
+.vcr-x .ico{width:16px;height:16px}
+.vcr-body{padding:22px 24px 24px}
+.vcr-body .vf{margin-bottom:18px}
+.vcr-body .vf label{font-size:12.5px;letter-spacing:.2px}
+.vcr-body .vf input:not([type=range]){height:48px;border-radius:14px;font-size:15px;font-weight:600;transition:border-color .2s,box-shadow .2s,background .2s}
+.vcr-body .vf input::placeholder{font-weight:500;opacity:.55}
+.vcr-body .vsize{padding:10px;border-radius:16px}
+.vcr-body .vtype{grid-template-columns:1fr 1fr!important}
+.vcr-body .vtype button{flex-direction:column;align-items:flex-start;gap:10px;position:relative;padding:12px;border-radius:14px;border:1.5px solid var(--line2);transition:border-color .2s,background .2s,transform .15s,box-shadow .2s}
+.vcr-body .vtype button:hover{transform:translateY(-1px);border-color:rgba(var(--accrgb),.55)}
+.vcr-body .vtype button.on{box-shadow:0 8px 22px rgba(var(--accrgb),.22)}
+.vt-ico{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;font-style:normal;background:var(--panel);transition:.2s}
+.vcr-body .vtype button .ico{width:19px;height:19px}
+.vcr-body .vtype button.on .vt-ico{background:var(--accg)}.vcr-body .vtype button.on .vt-ico .ico{color:#fff}
+.vcr-code{padding:14px;border-radius:16px;background:rgba(var(--accrgb),.07);border:1px dashed rgba(var(--accrgb),.4);animation:vcrIn .25s ease}
+.vcr-code:not(.hidden){display:flex}
+@keyframes vcrIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.vcr-foot{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.vcr-foot .btn{width:100%;padding:14px 20px;font-size:15.5px;border-radius:15px}
+.vcr-foot .btn.ghost{background:transparent;border-color:transparent;color:var(--mut);padding:10px}
+.vcr-foot .btn.ghost:hover{color:var(--txt);background:var(--panel2);border-color:transparent}
+.vcr-foot .btn.pri{box-shadow:0 12px 30px rgba(var(--accrgb),.42)}
 .vsize{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:var(--bg2);border:1px solid var(--line2)}
 .vs-step{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;font-size:22px;font-weight:800;line-height:1;background:var(--panel);border:1px solid var(--line2);color:inherit;transition:.15s}
 .vs-step:hover:not(:disabled){border-color:var(--acc);background:rgba(var(--accrgb),.14);transform:translateY(-1px)}
