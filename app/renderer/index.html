@@ -35,7 +35,7 @@
     <button class="rail-item" data-view="voice"><i class="ico" data-ic="headset"></i><span data-i="nav_voice"></span><b class="badge vlive hidden" id="voiceBadge"></b></button>
     <div class="rail-sp"></div>
     <button class="rail-item" data-view="settings"><i class="ico" data-ic="cog"></i><span data-i="nav_settings"></span></button>
-    <div class="rail-ver" id="railVer">v2.9</div>
+    <div class="rail-ver" id="railVer">v3.0</div>
   </nav>
 
   <div class="stage" id="stage">
@@ -101,6 +101,7 @@
           <button data-tab="steam" role="tab"><i class="ico" data-ic="steam"></i><span>Steam</span><i class="dot wait" id="dSteam"></i></button>
           <button data-tab="epic" role="tab"><i class="ico" data-ic="epic"></i><span>Epic Games</span><i class="dot wait" id="dEpic"></i></button>
           <button data-tab="free" role="tab"><i class="ico" data-ic="gift"></i><span data-i="tab_free"></span><b class="badge hidden" id="tabBadge">0</b></button>
+          <button data-tab="sdeals" role="tab"><i class="ico" data-ic="steam"></i><span data-i="tab_sdeals"></span><b class="badge hidden" id="sTabBadge">0</b></button>
         </div>
       </div>
 
@@ -125,10 +126,18 @@
               <div class="fm-sec"><label data-i="f_genre"></label><small class="fhint" data-i="f_genre_hint"></small>
                 <div class="chips" id="chips"></div>
               </div>
+              <div class="fm-sec"><label data-i="f_online"></label>
+                <button class="tgl" id="onBtn"><i class="ico" data-ic="globe"></i><span data-i="on_title"></span></button>
+                <div id="onOpts" class="hidden">
+                  <label class="sublab" data-i="f_players"></label>
+                  <div class="seg" id="segOnPlayers"><button data-n="0" class="on" data-i="f_all"></button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5+</button></div>
+                  <small class="fhint" data-i="on_hint"></small>
+                </div>
+              </div>
               <div class="fm-sec"><label data-i="f_mp"></label>
                 <button class="tgl" id="mpBtn"><i class="ico" data-ic="game"></i><span data-i="mp_title"></span></button>
                 <div id="mpOpts" class="hidden">
-                  <div class="seg" id="segMode"><button data-m="any" class="on" data-i="mp_any"></button><button data-m="online" data-i="mp_online"></button><button data-m="local" data-i="mp_local"></button><button data-m="coop" data-i="mp_coop"></button></div>
+                  <div class="seg" id="segMode"><button data-m="any" class="on" data-i="mp_any"></button><button data-m="local" data-i="mp_local"></button><button data-m="coop" data-i="mp_coop"></button></div>
                   <label class="sublab" data-i="f_players"></label>
                   <div class="seg" id="segPlayers"><button data-n="0" class="on" data-i="f_all"></button><button data-n="2">2</button><button data-n="3">3</button><button data-n="4">4</button><button data-n="5">5+</button></div>
                   <small class="fhint" data-i="f_players_hint"></small>
@@ -180,6 +189,42 @@
 
         <div class="sec-h"><i class="bar"></i><h3 data-i="epic_soon"></h3><span class="mt" data-i="epic_soon_d"></span></div>
         <div class="hubgrid" id="eSoonRow"></div>
+
+        <div class="sec-h"><i class="bar"></i><h3 data-i="deals_now"></h3><span class="mt" data-i="deals_now_d"></span></div>
+        <div class="hubgrid" id="eDealRow"></div>
+
+        <div class="sec-h"><i class="bar"></i><h3 data-i="deals_soon"></h3><span class="mt" data-i="deals_soon_d"></span></div>
+        <div class="hubgrid" id="eDealSoonRow"></div>
+
+        <div class="sec-h"><i class="bar"></i><h3 data-i="e_sales"></h3><span class="mt" data-i="e_sales_d"></span></div>
+        <div class="salegrid" id="eSaleRow"></div>
+      </div>
+
+      <!-- Steam free games & deals hub -->
+      <div id="gSteamDeals" class="hidden">
+        <section class="ehead">
+          <div class="elogo"><i class="ico" data-ic="steam"></i></div>
+          <div class="grow">
+            <h2 data-i="s_title"></h2>
+            <p data-i="s_sub"></p>
+          </div>
+          <div class="eacts">
+            <button class="btn pri" id="sBrowse"><i class="ico" data-ic="compass"></i><span data-i="s_browse"></span></button>
+            <button class="btn ghost" id="sOpen"><i class="ico" data-ic="ext"></i><span data-i="s_open"></span></button>
+            <button class="btn ghost" id="sRefresh"><i class="ico" data-ic="refresh"></i><span data-i="epic_refresh"></span></button>
+          </div>
+        </section>
+        <div id="sNotice"></div>
+        <section class="stats" id="sStats"></section>
+
+        <div class="sec-h"><i class="bar"></i><h3 data-i="s_free"></h3><span class="mt" data-i="s_free_d"></span></div>
+        <div class="hubgrid" id="sFreeRow"></div>
+
+        <div class="sec-h"><i class="bar"></i><h3 data-i="s_deals"></h3><span class="mt" data-i="s_deals_d"></span></div>
+        <div class="hubgrid" id="sDealRow"></div>
+
+        <div class="sec-h"><i class="bar"></i><h3 data-i="s_sales"></h3><span class="mt" data-i="s_sales_d"></span></div>
+        <div class="salegrid" id="sSaleRow"></div>
       </div>
     </main>
 
@@ -362,6 +407,7 @@
 <script src="js/stable.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/i18n.js"></script>
+<script src="js/sales.js"></script>
 <script src="js/xmas.js"></script>
 <script src="js/p2p.js"></script>
 <script src="js/audio.js"></script>

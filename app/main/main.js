@@ -164,6 +164,7 @@ handle('games:get', () => games.get());
 handle('net:request', (req) => http.request(req));
 handle('epic:search', (vars) => epic.search(vars));
 handle('epic:free', (force) => epic.freeGames(!!force));
+handle('epic:deals', (force) => epic.deals(!!force));
 handle('shell:open', (url) => safeExternal(String(url || '')));
 handle('clipboard:write', (text) => { clipboard.writeText(String(text || '')); return true; });
 updater.register(handle, () => win);          // update:check · update:run (+ event update:progress) — see main/updater.js

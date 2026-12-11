@@ -111,13 +111,15 @@ const gName=g=>lang==='ar'?g.ar:g.n;
 const rl=raw=>lang==='ar'?(SLAB[raw]||raw):raw;
 
 /* ================= state ================= */
-const state={q:'',genres:[],mp:false,mode:'any',players:0,source:'all',price:'all',deals:false,budget:15,sort:'rel',
+const state={q:'',genres:[],mp:false,mode:'any',players:0,online:false,onPlayers:0,source:'all',price:'all',deals:false,budget:15,sort:'rel',
   steam:{start:0,total:0,done:false},epic:{start:0,total:0,done:false},
   items:[],seen:new Set(),loading:false,rid:0,searched:false,errors:{},pqGenres:[],pqTerm:'',limited:false,cur:null,view:'home',tab:'all',epicVia:''};
 const conn={steam:null,epic:null};
 let homeTrend=[];
 const reg=new Map(), detailCache=new Map();
-const epicFree={now:[],soon:[],ts:0,cached:false,stale:false,error:null,loading:false};
+const epicFree={now:[],soon:[],dnow:[],dsoon:[],ts:0,cached:false,stale:false,error:null,loading:false};
+const epicDeals={now:[],soon:[],ts:0,cached:false,stale:false,error:null,loading:false};
+const steamDeals={free:[],deals:[],ts:0,error:null,loading:false};
 const PAGE=36;
 
 function parseQuery(raw){
@@ -139,8 +141,7 @@ function parseQuery(raw){
 function mpTags(){
   if(!state.mp) return [];
   const t=[];
-  if(state.mode==='online') t.push(3843);
-  else if(state.mode==='local') t.push(7368);
+  if(state.mode==='local') t.push(7368);
   else if(state.mode==='coop') t.push(1685);
   else t.push(3859);
   if(state.players>=4&&state.mode==='local') t.push(4840);
@@ -148,9 +149,17 @@ function mpTags(){
 }
 function mpLabel(){
   if(!state.mp) return '';
-  const m={any:t('mp_title'),online:t('mp_online'),local:t('mp_local'),coop:t('mp_coop')}[state.mode]||t('mp_title');
+  const m={any:t('mp_title'),local:t('mp_local'),coop:t('mp_coop')}[state.mode]||t('mp_title');
   return m+(state.players?' · '+(state.players>=5?'5+':state.players)+' '+t('players_u'):'');
 }
+
+/* online games: Steam "Online PvP" (category 36) or "Online Co-op" (category 38). Steam has no max-players data, so the chosen count only labels the filter. */
+function onLabel(){
+  if(!state.online) return '';
+  return t('mp_online')+(state.onPlayers?' · '+(state.onPlayers>=5?'5+':state.onPlayers)+' '+t('players_u'):'');
+}
+function resetMp(){ state.mp=false; state.mode='any'; state.players=0; }
+function resetOnline(){ state.online=false; state.onPlayers=0; }
 
 /* ----- Steam ----- */
 function steamItem(a){
@@ -181,11 +190,11 @@ function steamItem(a){
     released:((a.querySelector('.search_released')||{}).textContent||'').trim(),url:'https://store.steampowered.com/app/'+id+'/'};
 }
 const SORT_STEAM={price:'Price_ASC',rating:'Reviews_DESC',new:'Released_DESC'};
-async function loadSteam(pq){
-  const s=state.steam;
-  let url='https://store.steampowered.com/search/results/?query&start='+s.start+'&count='+PAGE+'&infinite=1&category1=998&cc=us&l=english&snr=1_7_7_151_7';
+async function steamPage(pq,start,count,cat){
+  let url='https://store.steampowered.com/search/results/?query&start='+start+'&count='+count+'&infinite=1&category1=998&cc=us&l=english&snr=1_7_7_151_7';
   if(pq.term) url+='&term='+encodeURIComponent(pq.term);
   const tg=pq.genres.map(g=>g.tag).concat(mpTags()); if(tg.length) url+='&tags='+tg.join(',');
+  if(cat) url+='&category3='+cat;
   if(state.price==='free') url+='&maxprice=free';
   else if(state.price==='budget') url+='&maxprice='+Math.max(1,Math.round(state.budget));
   if(state.deals) url+='&specials=1';
@@ -193,8 +202,28 @@ async function loadSteam(pq){
   const j=await apiJson(url);
   const doc=new DOMParser().parseFromString(j.results_html||'','text/html');
   const rows=$$('a.search_result_row',doc);
-  s.start+=PAGE; s.total=j.total_count||0; s.done=rows.length===0||s.start>=s.total;
-  return rows.map(steamItem).filter(Boolean);
+  return {items:rows.map(steamItem).filter(Boolean),total:j.total_count||0,n:rows.length};
+}
+async function loadSteam(pq){
+  const s=state.steam;
+  if(!state.online){
+    const r=await steamPage(pq,s.start,PAGE,'');
+    s.start+=PAGE; s.total=r.total; s.done=r.n===0||s.start>=s.total;
+    return r.items;
+  }
+  // Online = PvP *or* Co-op: the two categories are fetched separately and merged (one request with both would mean "both at once")
+  const half=Math.ceil(PAGE/2);
+  s.parts=s.parts||[{cat:'36',start:0,total:0,done:false},{cat:'38',start:0,total:0,done:false}];
+  const live=s.parts.filter(p=>!p.done);
+  let lastErr=null;
+  const res=await Promise.all(live.map(p=>steamPage(pq,p.start,half,p.cat).then(r=>({p,r}),e=>{ lastErr=e; return {p,r:null}; })));
+  const lists=[];
+  res.forEach(o=>{ if(!o.r){ o.p.done=true; return; } o.p.start+=half; o.p.total=o.r.total; o.p.done=o.r.n===0||o.p.start>=o.p.total; lists.push(o.r.items); });
+  if(live.length&&!lists.length&&lastErr) throw lastErr;
+  s.total=s.parts.reduce((a,p)=>a+p.total,0); s.done=s.parts.every(p=>p.done);
+  const out=[];
+  for(let i=0;i<Math.max.apply(null,lists.map(l=>l.length).concat([0]));i++) lists.forEach(l=>{ if(l[i]) out.push(l[i]); });
+  return out;
 }
 
 /* ----- Epic ----- */
@@ -237,23 +266,34 @@ async function epicSearchRaw(vars){
   if(!r||!r.ok){ const e=new Error((r&&r.error)||'failed'); e.detail=r&&r.errors; throw e; }
   state.epicVia=r.via; return r;
 }
-function parseEpicFree(json){
-  const ss=(((json||{}).data||{}).Catalog||{}).searchStore, list=(ss&&ss.elements)||[];
-  const now=[],soon=[],seen=new Set(), T=Date.now();
+/* one parser for every Epic promotion list: free now / free soon / discount now / discount soon, each with its start and end date */
+function epicPromoParse(list,undated){
+  const out={now:[],soon:[],dnow:[],dsoon:[]}, seen=new Set(), T=Date.now();
   const offers=g=>{ const out=[]; (g||[]).forEach(x=>(x.promotionalOffers||[]).forEach(o=>out.push(o))); return out; };
-  // discountPercentage is the percent still PAID: 0 means 100% off (free)
+  // discountPercentage is the percent still PAID: 0 means 100% off (free), 75 means 25% off
   const isFree=o=>!!o&&(!o.discountSetting||Number(o.discountSetting.discountPercentage)===0);
+  const pctOf=o=>{ const p=100-Number(o&&o.discountSetting&&o.discountSetting.discountPercentage); return p>0&&p<100?Math.round(p):0; };
   list.forEach(el=>{
     if(!el||!el.title||seen.has(el.id)) return;
     const pr=el.promotions||{};
-    const cur=offers(pr.promotionalOffers).find(o=>isFree(o)&&new Date(o.startDate).getTime()<=T&&new Date(o.endDate).getTime()>T);
-    const up=offers(pr.upcomingPromotionalOffers).filter(o=>isFree(o)&&new Date(o.startDate).getTime()>T).sort((a,b)=>new Date(a.startDate)-new Date(b.startDate))[0];
-    if(cur){ const it=epicItem(el,true); if(it){ it.free=true; it.promo=true; it.priceText=it.priceText||''; it.until=cur.endDate; seen.add(el.id); now.push(it); } }
-    else if(up){ const it=epicItem(el,true); if(it){ it.soon=true; it.free=false; it.startsAt=up.startDate; it.until=up.endDate; seen.add(el.id); soon.push(it); } }
+    const cur=offers(pr.promotionalOffers).filter(o=>new Date(o.startDate).getTime()<=T&&new Date(o.endDate).getTime()>T);
+    const up=offers(pr.upcomingPromotionalOffers).filter(o=>new Date(o.startDate).getTime()>T).sort((a,b)=>new Date(a.startDate)-new Date(b.startDate));
+    const cf=cur.find(isFree), uf=up.find(isFree);
+    if(cf){ const it=epicItem(el,true); if(it){ it.free=true; it.promo=true; it.priceText=it.priceText||''; it.from=cf.startDate; it.until=cf.endDate; seen.add(el.id); out.now.push(it); } return; }
+    if(uf){ const it=epicItem(el,true); if(it){ it.soon=true; it.free=false; it.startsAt=uf.startDate; it.until=uf.endDate; seen.add(el.id); out.soon.push(it); } return; }
+    const cd=cur.find(o=>o.discountSetting&&!isFree(o)), ud=up.find(o=>o.discountSetting&&!isFree(o));
+    if(cd){ const it=epicItem(el,true); if(it&&!it.free){ const p=pctOf(cd); if(p&&!it.disc) it.disc='-'+p+'%'; it.from=cd.startDate; it.until=cd.endDate; if(it.disc) out.dnow.push(it); } }
+    if(ud){ const it=epicItem(el,true); if(it){ const p=pctOf(ud); it.soon=true; it.free=false; it.promo=false; it.startsAt=ud.startDate; it.until=ud.endDate; it.disc=p?'-'+p+'%':''; it.origText=it.origText||it.priceText||''; it.priceText=''; if(it.disc) out.dsoon.push(it); } }
+    if(!cd&&!ud&&undated){ const it=epicItem(el,true); if(it&&it.disc&&!it.free) out.dnow.push(it); }   // on sale, dates unknown
   });
-  now.sort((a,b)=>new Date(a.until)-new Date(b.until));
-  soon.sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt));
-  return {now,soon};
+  out.now.sort((a,b)=>new Date(a.until)-new Date(b.until));
+  out.soon.sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt));
+  out.dsoon.sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt));
+  return out;
+}
+function parseEpicFree(json){
+  const ss=(((json||{}).data||{}).Catalog||{}).searchStore, list=(ss&&ss.elements)||[];
+  return epicPromoParse(list,false);
 }
 async function loadEpicFree(force){
   epicFree.loading=true;
@@ -261,11 +301,37 @@ async function loadEpicFree(force){
     const r=await gv.epic.free(!!force);
     if(!r||!r.ok) throw new Error((r&&r.error)||'failed');
     const p=parseEpicFree(r.data);
-    epicFree.now=p.now; epicFree.soon=p.soon; epicFree.ts=r.ts||Date.now(); epicFree.cached=!!r.cached; epicFree.stale=!!r.stale; epicFree.error=null; if(r.via) state.epicVia=r.via;
-    p.now.concat(p.soon).forEach(it=>reg.set(it.key,it));
+    epicFree.now=p.now; epicFree.soon=p.soon; epicFree.dnow=p.dnow; epicFree.dsoon=p.dsoon; epicFree.ts=r.ts||Date.now(); epicFree.cached=!!r.cached; epicFree.stale=!!r.stale; epicFree.error=null; if(r.via) state.epicVia=r.via;
+    p.now.concat(p.soon,p.dnow,p.dsoon).forEach(it=>reg.set(it.key,it));
     return p.now;
   }catch(e){ epicFree.error=e.message||'error'; throw e; }
   finally{ epicFree.loading=false; }
+}
+async function loadEpicDeals(force){
+  epicDeals.loading=true;
+  try{
+    const r=await gv.epic.deals(!!force);
+    if(!r||!r.ok) throw new Error((r&&r.error)||'failed');
+    const ss=(((r.data||{}).data||{}).Catalog||{}).searchStore, els=(ss&&ss.elements)||[];
+    const p=epicPromoParse(els,true);
+    epicDeals.now=p.dnow; epicDeals.soon=p.dsoon; epicDeals.ts=r.ts||Date.now(); epicDeals.cached=!!r.cached; epicDeals.stale=!!r.stale; epicDeals.error=null;
+    p.dnow.concat(p.dsoon).forEach(it=>{ if(!reg.has(it.key)) reg.set(it.key,it); });
+  }catch(e){ epicDeals.error=e.message||'error'; throw e; }
+  finally{ epicDeals.loading=false; }
+}
+const dealPct=i=>parseInt(String(i.disc||'').replace(/\D/g,''),10)||0;
+function mergeKey(a,b){
+  const m=new Map();
+  a.concat(b).forEach(i=>{ const o=m.get(i.key); if(!o) m.set(i.key,i); else { if(!o.until&&i.until) o.until=i.until; if(!o.from&&i.from) o.from=i.from; } });
+  return Array.from(m.values());
+}
+function epicDealLists(){
+  const free=new Set(epicFree.now.concat(epicFree.soon).map(i=>i.key));
+  const ok=i=>!free.has(i.key)&&!BADIMG.has(i.key)&&(i.img||i.img2);
+  return {
+    now:mergeKey(epicFree.dnow,epicDeals.now).filter(ok).sort((a,b)=>dealPct(b)-dealPct(a)).slice(0,60),
+    soon:mergeKey(epicFree.dsoon,epicDeals.soon).filter(ok).sort((a,b)=>new Date(a.startsAt)-new Date(b.startsAt)).slice(0,40)
+  };
 }
 function epicFilter(items){
   if(state.price==='free') items=items.filter(i=>i.free);
@@ -275,7 +341,7 @@ function epicFilter(items){
 }
 async function loadEpic(pq){
   const s=state.epic;
-  const kw=(pq.genres.map(g=>g.en).join(' ')+' '+(state.mp?(state.mode==='coop'?'co-op':'multiplayer'):'')+' '+pq.term).replace(/\s+/g,' ').trim();
+  const kw=(pq.genres.map(g=>g.en).join(' ')+' '+(state.online?'online multiplayer':(state.mp?(state.mode==='coop'?'co-op':'multiplayer'):''))+' '+pq.term).replace(/\s+/g,' ').trim();
   let sortBy='relevancy,viewableDate',sortDir='DESC,DESC';
   if(state.sort==='price'){sortBy='currentPrice';sortDir='ASC';}
   else if(state.sort==='new'){sortBy='releaseDate';sortDir='DESC';}
@@ -313,7 +379,7 @@ async function doSearch(reset){
   if(reset){
     state.items=[];state.seen=new Set();state.limited=false;
     state.steam={start:0,total:0,done:false};state.epic={start:0,total:0,done:false};
-    state.searched=!!(state.q.trim()||pq.genres.length||state.mp||state.price!=='all'||state.deals||state.source!=='all');
+    state.searched=!!(state.q.trim()||pq.genres.length||state.mp||state.online||state.price!=='all'||state.deals||state.source!=='all');
     state.pqGenres=pq.genres.map(g=>g.k); state.pqTerm=pq.term;
   }
   const rid=++state.rid; state.loading=true; state.errors={};
@@ -358,11 +424,35 @@ function card(it,i){
    +'<img loading="lazy" src="'+esc(it.img)+'" data-fb="'+esc(it.img2||'')+'" alt=""></div>'
    +'<div class="cb"><div class="ct">'+esc(it.title)+'</div>'+until+'<div class="cf">'+price+rate+'</div></div></button>';
 }
+const fullDate=iso=>{ const d=new Date(iso); return isNaN(d)?'':d.toLocaleString(lang==='ar'?'ar':'en-US',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); };
 const dayFmt=d=>new Date(d).toLocaleDateString(lang==='ar'?'ar':'en-US',{day:'numeric',month:'short'});
 function leftTxt(iso){
   const ms=new Date(iso)-Date.now(); if(!(ms>0)) return t('expired');
   const m=Math.floor(ms/60000), d=Math.floor(m/1440), h=Math.floor(m%1440/60), mm=m%60;
   if(d>0) return t('left_d',{d:d,h:h}); if(h>0) return t('left_h',{h:h,m:mm}); return t('left_m',{m:mm});
+}
+/* "came / comes on … · ends on …" line shown on free and discount cards */
+function whenLine(it){
+  const p=[];
+  if(it.soon){ if(it.startsAt) p.push('<span>'+t('w_starts')+' <b>'+esc(fullDate(it.startsAt))+'</b></span>'); }
+  else if(it.from) p.push('<span>'+t('w_from')+' <b>'+esc(fullDate(it.from))+'</b></span>');
+  if(it.until) p.push('<span>'+t('w_until')+' <b>'+esc(fullDate(it.until))+'</b></span>');
+  if(!p.length) p.push('<span class="dim">'+t('w_unknown')+'</span>');
+  return '<div class="when">'+p.join('')+'</div>';
+}
+function dealCard(it){
+  const soon=!!it.soon, free=!!it.free&&!soon;
+  const tag=free?'<span class="tagfree">'+t('free_now')+'</span>':(soon?'<span class="tagsoon">'+t('deal_soon')+'</span>':'<span class="tagdeal">'+esc(it.disc||t('f_deals'))+'</span>');
+  const iso=soon?it.startsAt:it.until;
+  const cd=iso?'<span class="cd" data-until="'+esc(iso)+'"'+(soon?' data-mode="start"':'')+'>'+ic('clock')+(soon?t('starts')+' '+dayFmt(iso):leftTxt(iso))+'</span>':'';
+  const store='<span class="cd">'+(it.store==='steam'?'Steam':'Epic')+'</span>';
+  const was=it.origText?'<s>'+esc(it.origText)+'</s>':'';
+  const now=free?esc(t('free_w')):(soon?(it.disc?'<span class="tagdeal">'+esc(it.disc)+'</span>':''):esc(it.priceText||''));
+  const claim=free?'<button class="btn pri sm claim" data-act="open" data-url="'+esc(it.url)+'">'+ic('gift')+t('b_claim')+'</button>':'';
+  return '<div class="free-card deal'+(soon?' soon':'')+'" role="button" tabindex="0" data-k="'+esc(it.key)+'">'
+    +'<img loading="lazy" src="'+esc(it.img)+'" data-fb="'+esc(it.img2||'')+'" alt="">'
+    +'<div class="fc-in"><div class="row">'+tag+cd+store+'</div><h4>'+esc(it.title)+'</h4>'+whenLine(it)
+    +'<div class="row"><span class="pr">'+was+now+'</span>'+claim+'</div></div></div>';
 }
 function freeCard(it,i){
   const soon=!!it.soon;
@@ -373,13 +463,13 @@ function freeCard(it,i){
   const claim=soon?'':'<button class="btn pri sm claim" data-act="open" data-url="'+esc(it.url)+'">'+ic('gift')+t('b_claim')+'</button>';
   return '<div class="free-card'+(soon?' soon':'')+'" role="button" tabindex="0" data-k="'+esc(it.key)+'">'
     +'<img loading="lazy" src="'+esc(it.img)+'" data-fb="'+esc(it.img2||'')+'" alt="">'
-    +'<div class="fc-in"><div class="row">'+tag+cd+'</div><h4>'+esc(it.title)+'</h4>'
+    +'<div class="fc-in"><div class="row">'+tag+cd+'</div><h4>'+esc(it.title)+'</h4>'+whenLine(it)
     +'<div class="row"><span class="price free" style="color:#fff">'+(it.origText?'<s style="color:rgba(255,255,255,.65)">'+esc(it.origText)+'</s>':'')+(soon?'':esc(t('free_w')))+'</span>'+claim+'</div></div></div>';
 }
 function skel(n){ let h=''; for(let i=0;i<n;i++) h+='<div class="card skel"><div class="cimg sk"></div><div class="cb"><div class="l sk" style="width:85%"></div><div class="l sk" style="width:55%"></div><div class="l sk" style="width:40%;margin-top:6px"></div></div></div>'; return h; }
 function resTitle(){
   const gn=state.pqGenres.map(k=>gName(GENRES.find(g=>g.k===k))).join(' + ');
-  const tl=[gn,mpLabel()].filter(Boolean).join(' · ');
+  const tl=[gn,mpLabel(),onLabel()].filter(Boolean).join(' · ');
   if(state.q.trim()) return t('res_search')+(tl||state.pqTerm?' — '+[tl,state.pqTerm].filter(Boolean).join(' · '):'');
   if(tl) return tl;
   if(state.deals) return t('res_deals');
@@ -392,7 +482,8 @@ function renderFree(){
   $('#freeSec').classList.toggle('hidden',state.searched||!epicFree.now.length||state.source==='steam');
   badges(); renderHome();
 }
-function badges(){ ['#epicBadge','#tabBadge'].forEach(id=>{ const b=$(id); b.textContent=epicFree.now.length; b.classList.toggle('hidden',!epicFree.now.length); }); }
+function badges(){ ['#epicBadge','#tabBadge'].forEach(id=>{ const b=$(id); b.textContent=epicFree.now.length; b.classList.toggle('hidden',!epicFree.now.length); });
+  const sb=$('#sTabBadge'); if(sb){ sb.textContent=steamDeals.free.length; sb.classList.toggle('hidden',!steamDeals.free.length); } }
 function refreshMeta(n){
   if(n==null) n=document.querySelectorAll('#grid .card:not(.skel)').length;
   const total=(state.source!=='epic'?state.steam.total:0)+(state.source!=='steam'?state.epic.total:0);
@@ -423,10 +514,15 @@ function renderEpicHub(){
   const now=epicFree.now, soon=epicFree.soon;
   setHTML($('#eFreeRow'),now.length?now.map(freeCard).join(''):'<div class="state" style="grid-column:1/-1;padding:30px"><div class="big">🎁</div><p>'+t('epic_none')+'</p></div>');
   setHTML($('#eSoonRow'),soon.length?soon.map(freeCard).join(''):'<div class="state" style="grid-column:1/-1;padding:30px"><p>'+t('epic_none_soon')+'</p></div>');
+  const dl=epicDealLists(), emptyBox=m=>'<div class="state" style="grid-column:1/-1;padding:30px"><p>'+m+'</p></div>';
+  setHTML($('#eDealRow'),dl.now.length?dl.now.map(dealCard).join(''):emptyBox(epicDeals.loading?'<span class="spin"></span> '+t('loading'):t('deals_none')));
+  setHTML($('#eDealSoonRow'),dl.soon.length?dl.soon.map(dealCard).join(''):emptyBox(t('deals_none_soon')));
+  renderSales('#eSaleRow','epic');
   const upd=epicFree.ts?new Date(epicFree.ts).toLocaleTimeString(lang==='ar'?'ar':'en-US',{hour:'2-digit',minute:'2-digit'}):'—';
   setHTML($('#eStats'),
     '<div class="stat"><span class="si">'+ic('gift')+'</span><div><b>'+now.length+'</b><small>'+t('st_now')+'</small></div></div>'
    +'<div class="stat"><span class="si">'+ic('clock')+'</span><div><b>'+soon.length+'</b><small>'+t('st_soon')+'</small></div></div>'
+   +'<div class="stat"><span class="si">'+ic('tag')+'</span><div><b>'+dl.now.length+'</b><small>'+t('st_deals')+'</small></div></div>'
    +'<div class="stat"><span class="si">'+ic('refresh')+'</span><div><b>'+esc(upd)+'</b><small>'+t('st_updated')+' · '+(epicFree.cached?t('st_cache'):t('st_live'))+'</small></div></div>'
    +'<div class="stat"><span class="si">'+ic('signal')+'</span><div><b style="font-size:15px">'+esc(state.epicVia||'—')+'</b><small>'+t('st_via')+'</small></div></div>');
   let n='';
@@ -438,9 +534,97 @@ function renderEpicHub(){
 }
 async function refreshEpic(force){
   const btn=$('#eRefresh'); btn.disabled=true; const old=btn.innerHTML; btn.innerHTML='<span class="spin"></span>';
-  try{ await loadEpicFree(force); setDot('dEpic',true); if(force) toast(t('st_updated')+' ✓','ok'); }
-  catch(e){ setDot('dEpic',false); if(force) toast(t('epic_fail'),'bad'); }
+  const r=await Promise.allSettled([loadEpicFree(force),loadEpicDeals(force)]);
+  const ok=r[0].status==='fulfilled'||r[1].status==='fulfilled';
+  setDot('dEpic',ok); if(force) toast(ok?t('st_updated')+' ✓':t('epic_fail'),ok?'ok':'bad');
   btn.disabled=false; btn.innerHTML=old; renderEpicHub(); renderFree();
+}
+
+/* ----- store sale calendar (js/sales.js) ----- */
+function saleList(store){
+  const T=new Date(), today=new Date(T.getFullYear(),T.getMonth(),T.getDate());
+  const day=s=>{ const p=s.split('-'); return new Date(+p[0],+p[1]-1,+p[2]); };
+  return (SALES[store]||[]).map(x=>{ const s=day(x.s), e=day(x.e); return {x:x,s:s,e:e,live:s<=today&&today<=e,d:Math.round((s-today)/864e5),de:Math.round((e-today)/864e5)}; })
+    .filter(o=>o.e>=today).sort((a,b)=>a.s-b.s);
+}
+function saleStatus(o){
+  if(o.live) return o.de===0?t('sale_last'):t('sale_live_in',{d:o.de});
+  return o.d===1?t('sale_tom'):t('sale_in',{d:o.d});
+}
+function renderSales(sel,store){
+  const el=$(sel); if(!el) return;
+  const list=saleList(store).slice(0,store==='steam'?10:6);
+  const fd=d=>d.toLocaleDateString(lang==='ar'?'ar':'en-US',{day:'numeric',month:'short',year:'numeric'});
+  setHTML(el,list.length?list.map(o=>'<div class="sale'+(o.live?' live':'')+'"><span class="sb">'+esc(saleStatus(o))+'</span><h4>'+esc(lang==='ar'?o.x.ar:o.x.n)+'</h4>'
+    +'<div class="sd">'+ic('clock')+'<span>'+esc(fd(o.s))+' → '+esc(fd(o.e))+'</span></div><div class="sk2">'+t(o.x.k==='sale'?'kind_sale':'kind_fest')+'</div></div>').join('')
+    :'<div class="state" style="grid-column:1/-1;padding:30px"><p>'+t('sales_none')+'</p></div>');
+}
+
+/* ----- Steam free games & deals hub ----- */
+function steamRows(j){ const doc=new DOMParser().parseFromString((j&&j.results_html)||'','text/html'); return $$('a.search_result_row',doc).map(steamItem).filter(Boolean); }
+function steamFromFeatured(x){
+  const id=String(x.id||''); if(!/^\d+$/.test(id)||!x.name) return null;
+  const fin=Number(x.final_price), orig=Number(x.original_price), free=fin===0;
+  return {key:'steam:'+id,store:'steam',id:id,title:x.name,img:'https://cdn.akamai.steamstatic.com/steam/apps/'+id+'/header.jpg',img2:x.header_image||x.large_capsule_image||x.small_capsule_image||'',
+    free:free,promo:free,priceVal:isNaN(fin)?null:fin/100,priceText:free||isNaN(fin)?'':'$'+(fin/100).toFixed(2),origText:isNaN(orig)?'':'$'+(orig/100).toFixed(2),
+    disc:x.discount_percent?'-'+x.discount_percent+'%':'',rating:null,released:'',url:'https://store.steampowered.com/app/'+id+'/'};
+}
+/* discount end time per game (Steam store API); Steam does not publish when a discount started */
+async function steamExpiry(ids){
+  const input={ids:ids.filter(id=>/^\d+$/.test(id)).map(id=>({appid:+id})),context:{language:'english',country_code:'US',steam_realm:1},data_request:{include_basic_info:false}};
+  const j=await apiJson('https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json='+encodeURIComponent(JSON.stringify(input)));
+  const m=new Map();
+  ((((j||{}).response||{}).store_items)||[]).forEach(x=>{
+    const bo=x.best_purchase_option, d=bo&&bo.active_discounts&&bo.active_discounts[0], id=String(x.appid||x.id||'');
+    if(id&&d&&d.discount_end_date) m.set(id,new Date(d.discount_end_date*1000).toISOString());
+  });
+  return m;
+}
+async function loadSteamDeals(){
+  steamDeals.loading=true;
+  const base='https://store.steampowered.com/search/results/?query&start=0&count=50&infinite=1&category1=998&cc=us&l=english&snr=1_7_7_151_7&specials=1';
+  try{
+    const res=await Promise.allSettled([apiJson(base+'&maxprice=free'),apiJson(base),apiJson('https://store.steampowered.com/api/featuredcategories?cc=us&l=english')]);
+    if(res[0].status!=='fulfilled'&&res[1].status!=='fulfilled') throw (res[1].reason||res[0].reason||new Error('Steam'));
+    const free=res[0].status==='fulfilled'?steamRows(res[0].value).filter(i=>i.free&&(i.disc||i.origText)):[];
+    const deals=res[1].status==='fulfilled'?steamRows(res[1].value).filter(i=>!i.free&&i.disc):[];
+    const feat=new Map();
+    if(res[2].status==='fulfilled'){ ((((res[2].value||{}).specials)||{}).items||[]).forEach(x=>{ if(x&&x.id!=null) feat.set(String(x.id),x); }); }
+    const have=new Set(free.concat(deals).map(i=>i.id));
+    feat.forEach((x,id)=>{ if(have.has(id)||!x.discounted) return; const it=steamFromFeatured(x); if(it) (it.free?free:deals).push(it); });
+    const all=free.concat(deals);
+    all.forEach(i=>{ const f=feat.get(i.id); if(f&&f.discount_expiration) i.until=new Date(f.discount_expiration*1000).toISOString(); });
+    const need=all.filter(i=>!i.until).map(i=>i.id).slice(0,100);
+    if(need.length){ try{ const m=await steamExpiry(need); all.forEach(i=>{ if(!i.until&&m.has(i.id)) i.until=m.get(i.id); }); }catch(e){ /* end time is optional */ } }
+    free.forEach(i=>{ i.free=true; i.promo=true; });
+    deals.sort((a,b)=>dealPct(b)-dealPct(a));
+    steamDeals.free=free; steamDeals.deals=deals.slice(0,60); steamDeals.ts=Date.now(); steamDeals.error=null;
+    all.forEach(i=>reg.set(i.key,i));
+  }catch(e){ steamDeals.error=(e&&e.message)||'error'; throw e; }
+  finally{ steamDeals.loading=false; }
+}
+function renderSteamHub(){
+  if(!$('#sFreeRow')) return;
+  const f=steamDeals.free.filter(i=>!BADIMG.has(i.key)&&(i.img||i.img2)), d=steamDeals.deals.filter(i=>!BADIMG.has(i.key)&&(i.img||i.img2));
+  const box=m=>'<div class="state" style="grid-column:1/-1;padding:30px"><p>'+m+'</p></div>', wait=steamDeals.loading&&!steamDeals.ts;
+  setHTML($('#sFreeRow'),f.length?f.map(dealCard).join(''):box(wait?'<span class="spin"></span> '+t('loading'):t('s_none_free')));
+  setHTML($('#sDealRow'),d.length?d.map(dealCard).join(''):box(wait?'<span class="spin"></span> '+t('loading'):t('s_none_deals')));
+  renderSales('#sSaleRow','steam');
+  const nx=saleList('steam')[0], upd=steamDeals.ts?new Date(steamDeals.ts).toLocaleTimeString(lang==='ar'?'ar':'en-US',{hour:'2-digit',minute:'2-digit'}):'—';
+  setHTML($('#sStats'),
+    '<div class="stat"><span class="si">'+ic('gift')+'</span><div><b>'+f.length+'</b><small>'+t('st_now')+'</small></div></div>'
+   +'<div class="stat"><span class="si">'+ic('tag')+'</span><div><b>'+d.length+'</b><small>'+t('st_deals')+'</small></div></div>'
+   +'<div class="stat"><span class="si">'+ic('clock')+'</span><div><b style="font-size:15px">'+esc(nx?(lang==='ar'?nx.x.ar:nx.x.n):'—')+'</b><small>'+t('st_next_sale')+(nx?' · '+esc(saleStatus(nx)):'')+'</small></div></div>'
+   +'<div class="stat"><span class="si">'+ic('refresh')+'</span><div><b>'+esc(upd)+'</b><small>'+t('st_updated')+'</small></div></div>');
+  setHTML($('#sNotice'),(steamDeals.error&&!steamDeals.ts)?'<div class="notice bad">'+t('s_fail')+'</div>':'<div class="notice">'+t('s_note')+'</div>');
+  badges();
+}
+async function refreshSteamDeals(force){
+  const btn=$('#sRefresh'); btn.disabled=true; const old=btn.innerHTML; btn.innerHTML='<span class="spin"></span>';
+  renderSteamHub();
+  try{ await loadSteamDeals(); setDot('dSteam',true); if(force) toast(t('st_updated')+' ✓','ok'); }
+  catch(e){ setDot('dSteam',false); if(force) toast(t('s_fail'),'bad'); }
+  btn.disabled=false; btn.innerHTML=old; renderSteamHub();
 }
 setInterval(()=>{ $$('.cd[data-until]').forEach(e=>{ if(e.dataset.mode==='start') return; e.innerHTML=ic('clock')+leftTxt(e.dataset.until); }); },30000);
 
@@ -647,6 +831,7 @@ function closePanel(){
 function buildGenres(){
   setHTML($('#chips'),GENRES.map(g=>'<button class="chip'+(state.genres.indexOf(g.k)>=0?' on':'')+'" data-g="'+g.k+'"><span class="ce">'+g.ic+'</span><span class="cn">'+gName(g)+'</span><i class="ck2">'+ic('check')+'</i></button>').join(''));
 }
+function isHub(tb){ return tb==='free'||tb==='sdeals'; }
 function syncNav(){ $$('.rail-item').forEach(b=>b.classList.toggle('on',b.dataset.view===state.view)); }
 function syncFilterUI(){
   $$('#gTabs button').forEach(b=>{ const on=b.dataset.tab===state.tab; b.classList.toggle('on',on); b.setAttribute('aria-selected',on?'true':'false'); });
@@ -657,6 +842,9 @@ function syncFilterUI(){
   $$('.chip').forEach(c=>c.classList.toggle('on',state.genres.indexOf(c.dataset.g)>=0));
   $('#mpBtn').classList.toggle('on',state.mp);
   $('#mpOpts').classList.toggle('hidden',!state.mp);
+  $('#onBtn').classList.toggle('on',state.online);
+  $('#onOpts').classList.toggle('hidden',!state.online);
+  $$('#segOnPlayers button').forEach(b=>b.classList.toggle('on',+b.dataset.n===state.onPlayers));
   $$('#segMode button').forEach(b=>b.classList.toggle('on',b.dataset.m===state.mode));
   $$('#segPlayers button').forEach(b=>b.classList.toggle('on',+b.dataset.n===state.players));
   renderActiveFilters();
@@ -669,6 +857,7 @@ function renderActiveFilters(){
   else if(state.price==='budget') p.push(['price',t('f_upto')+' '+state.budget+'$']);
   if(state.deals) p.push(['deals',t('f_deals')]);
   state.genres.forEach(k=>{ const g=GENRES.find(x=>x.k===k); if(g) p.push(['g:'+k,g.ic+' '+gName(g)]); });
+  if(state.online) p.push(['on',onLabel()]);
   if(state.mp) p.push(['mp',mpLabel()]);
   setHTML(box,p.map(x=>'<button class="fpill" data-x="'+x[0]+'"><span>'+esc(x[1])+'</span>'+ic('close')+'</button>').join(''));
   const c=$('#fCount'); setText(c,String(p.length)); c.classList.toggle('hidden',!p.length);
@@ -684,8 +873,8 @@ function showView(v){
   $('#viewGames').classList.toggle('hidden',v!=='games');
   $('#viewSettings').classList.toggle('hidden',v!=='settings');
   $('#viewVoice').classList.toggle('hidden',v!=='voice');
-  const free=state.tab==='free';
-  $('#gBrowse').classList.toggle('hidden',free); $('#gFree').classList.toggle('hidden',!free);
+  const hub=isHub(state.tab), free=state.tab==='free';
+  $('#gBrowse').classList.toggle('hidden',hub); $('#gFree').classList.toggle('hidden',!free); $('#gSteamDeals').classList.toggle('hidden',state.tab!=='sdeals');
   syncNav(); syncFilterUI(); closePanel();
   $('#stage').scrollTo({top:0,behavior:'instant'});
   if(v==='settings'){ showSec(curSec); syncSetNav(); }
@@ -693,7 +882,8 @@ function showView(v){
   try{ VOICE.onView(v); }catch(e){ console.warn(e); }
   try{ AXUI.onView(v); }catch(e){ console.warn(e); }
   if(v==='games'){
-    if(free){ renderEpicHub(); if(!epicFree.ts||Date.now()-epicFree.ts>10*60*1000) refreshEpic(false); }
+    if(free){ renderEpicHub(); if(!epicFree.ts||!epicDeals.ts||Date.now()-Math.min(epicFree.ts,epicDeals.ts)>10*60*1000) refreshEpic(false); }
+    else if(state.tab==='sdeals'){ renderSteamHub(); if(!steamDeals.ts||Date.now()-steamDeals.ts>10*60*1000) refreshSteamDeals(false); }
     else { renderGNotice(); if(!state.items.length&&!state.loading) doSearch(true); }
   }
 }
@@ -701,18 +891,18 @@ function showView(v){
 function openTab(tab){
   if(tab===state.tab&&state.view==='games') return;
   state.tab=tab;
-  if(tab!=='free'){ state.source=tab; state.q=$('#q').value; }
+  if(!isHub(tab)){ state.source=tab; state.q=$('#q').value; }
   showView('games');
-  if(tab!=='free'){ renderFree(); doSearch(true); }
+  if(!isHub(tab)){ renderFree(); doSearch(true); }
 }
 /* presets used by the home shortcuts: discover | steam | epic | free | deals | epicfree */
 function preset(p,genre){
-  state.genres=genre?[genre]:[]; state.mp=false; state.mode='any'; state.players=0;state.price='all';state.deals=false;state.sort='rel';state.q='';$('#q').value='';
-  state.tab=p==='epicfree'?'free':(p==='steam'||p==='epic'?p:'all');
-  state.source=state.tab==='free'?'all':state.tab;
-  if(p==='free') state.price='free'; else if(p==='deals') state.deals=true;
+  state.genres=genre?[genre]:[]; resetMp(); resetOnline(); state.price='all';state.deals=false;state.sort='rel';state.q='';$('#q').value='';
+  state.tab=p==='epicfree'?'free':(p==='steamfree'?'sdeals':(p==='steamdeals'?'steam':(p==='steam'||p==='epic'?p:'all')));
+  state.source=isHub(state.tab)?'all':state.tab;
+  if(p==='free') state.price='free'; else if(p==='deals'||p==='steamdeals') state.deals=true;
   showView('games');
-  if(state.tab!=='free'){ renderFree(); doSearch(true); }
+  if(!isHub(state.tab)){ renderFree(); doSearch(true); }
 }
 
 
@@ -900,7 +1090,7 @@ function setLang(v){
   if(v===lang) return;
   lang=v; SET.lang=v; saveSet({lang:v}); try{gv.langChanged();}catch(e){}
   applyLang(); buildGenres(); syncFilterUI();
-  renderFree(); renderEpicHub(); render(); renderHome(); renderGNotice();
+  renderFree(); renderEpicHub(); renderSteamHub(); render(); renderHome(); renderGNotice();
   try{ VOICE.rerender(); }catch(e){ console.warn(e); }
   try{ AXUI.sync(); }catch(e){}
   if(state.cur){ const it=state.cur; openPanel(it); }
@@ -940,7 +1130,7 @@ async function runDiag(){
 
 /* ================= events ================= */
 function bind(){
-  const toBrowse=()=>{ if(state.view!=='games'||state.tab==='free'){ if(state.tab==='free'){ state.tab='all'; state.source='all'; } showView('games'); } };
+  const toBrowse=()=>{ if(state.view!=='games'||isHub(state.tab)){ if(isHub(state.tab)){ state.tab='all'; state.source='all'; } showView('games'); } };
   const go=()=>{ state.q=$('#q').value; toBrowse(); doSearch(true); };
   $('#q').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
   window.addEventListener('keydown',e=>{
@@ -956,14 +1146,16 @@ function bind(){
   $('#dealsBtn').onclick=()=>{ state.deals=!state.deals; syncFilterUI(); state.q=$('#q').value; doSearch(true); };
   let bt=null;
   $('#budget').addEventListener('input',e=>{ const v=parseFloat(e.target.value); if(!(v>0)) return; state.budget=v; clearTimeout(bt); bt=setTimeout(()=>{ state.q=$('#q').value; doSearch(true); },600); });
+  $('#onBtn').onclick=()=>{ state.online=!state.online; if(!state.online) state.onPlayers=0; syncFilterUI(); state.q=$('#q').value; doSearch(true); };
+  $('#segOnPlayers').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.onPlayers=+b.dataset.n; syncFilterUI(); state.q=$('#q').value; doSearch(true); });
   $('#mpBtn').onclick=()=>{ state.mp=!state.mp; if(!state.mp){ state.mode='any'; state.players=0; } syncFilterUI(); state.q=$('#q').value; doSearch(true); };
   $('#segMode').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.mode=b.dataset.m; syncFilterUI(); state.q=$('#q').value; doSearch(true); });
   $('#segPlayers').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; state.players=+b.dataset.n; syncFilterUI(); state.q=$('#q').value; doSearch(true); });
   $('#fBtn').onclick=e=>{ e.stopPropagation(); toggleFMenu(); };
   $('#fDone').onclick=()=>toggleFMenu(false);
-  $('#fClear').onclick=()=>{ state.price='all'; state.deals=false; state.genres=[]; state.mp=false; state.mode='any'; state.players=0; syncFilterUI(); state.q=$('#q').value; doSearch(true); };
+  $('#fClear').onclick=()=>{ state.price='all'; state.deals=false; state.genres=[]; resetMp(); resetOnline(); syncFilterUI(); state.q=$('#q').value; doSearch(true); };
   $('#fActive').addEventListener('click',e=>{ const b=e.target.closest('.fpill'); if(!b) return; const k=b.dataset.x;
-    if(k==='price') state.price='all'; else if(k==='deals') state.deals=false; else if(k==='mp'){ state.mp=false; state.mode='any'; state.players=0; } else if(k.indexOf('g:')===0){ const i=state.genres.indexOf(k.slice(2)); if(i>=0) state.genres.splice(i,1); }
+    if(k==='price') state.price='all'; else if(k==='deals') state.deals=false; else if(k==='mp'){ resetMp(); } else if(k==='on'){ resetOnline(); } else if(k.indexOf('g:')===0){ const i=state.genres.indexOf(k.slice(2)); if(i>=0) state.genres.splice(i,1); }
     syncFilterUI(); state.q=$('#q').value; doSearch(true); });
   document.addEventListener('click',e=>{ if(!e.target.closest('.fwrap')) toggleFMenu(false); });
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') toggleFMenu(false); });
@@ -977,7 +1169,7 @@ function bind(){
   };
   $('#grid').addEventListener('click',e=>{ if(e.target.id==='retry'){ doSearch(true); return; } openCard(e); });
   $('#gNotice').addEventListener('click',e=>{ if(e.target.id==='nRetry') doSearch(true); if(e.target.id==='nDiag'){ showView('settings'); runDiag(); } });
-  ['#freeRow','#eFreeRow','#eSoonRow','#hFreeRow','#hTrend'].forEach(s=>{
+  ['#freeRow','#eFreeRow','#eSoonRow','#eDealRow','#eDealSoonRow','#sFreeRow','#sDealRow','#hFreeRow','#hTrend'].forEach(s=>{
     $(s).addEventListener('click',openCard);
     $(s).addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ const c=e.target.closest('.free-card'); if(c&&e.target===c){ e.preventDefault(); openCard(e); } } });
   });
@@ -1008,6 +1200,10 @@ function bind(){
   // epic hub
   $('#eBrowse').onclick=()=>preset('epic');
   $('#eRefresh').onclick=()=>refreshEpic(true);
+  // steam hub
+  $('#sRefresh').onclick=()=>refreshSteamDeals(true);
+  $('#sBrowse').onclick=()=>preset('steamdeals');
+  $('#sOpen').onclick=()=>openExternal('https://store.steampowered.com/specials');
   $('#eLauncher').onclick=()=>openExternal('com.epicgames.launcher://store');
   $('#eClaimAll').onclick=async()=>{ SFX.play('free'); for(const it of epicFree.now){ openExternal(it.url); await sleep(500); } };
 
@@ -1068,7 +1264,8 @@ async function boot(){
   setDot('dSteam',sOk); setDot('dEpic',eOk);
   set(82,'sp_prep');
   $('#app').classList.remove('hidden');
-  showView('home'); syncFilterUI(); renderFree(); renderEpicHub(); renderHome();
+  showView('home'); syncFilterUI(); renderFree(); renderEpicHub(); renderSteamHub(); renderHome();
+  loadEpicDeals(false).then(()=>renderEpicHub(),()=>{});
   await Promise.race([doSearch(true),sleep(9000)]);
   set(100,'sp_ready');
   const wait=2100-(Date.now()-t0); if(wait>0) await sleep(wait);

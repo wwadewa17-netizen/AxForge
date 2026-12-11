@@ -9,7 +9,8 @@ contextBridge.exposeInMainWorld('gv', {
   net: { request: (req) => ipcRenderer.invoke('net:request', req) },
   epic: {
     search: (vars) => ipcRenderer.invoke('epic:search', vars),
-    free: (force) => ipcRenderer.invoke('epic:free', !!force)
+    free: (force) => ipcRenderer.invoke('epic:free', !!force),
+    deals: (force) => ipcRenderer.invoke('epic:deals', !!force)
   },
   updater: {
     check: () => ipcRenderer.invoke('update:check'),

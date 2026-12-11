@@ -5,21 +5,21 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "2.9",
-  "releaseDate": "2026-12-10",
+  "version": "3.0",
+  "releaseDate": "2026-12-11",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 2.9",
-      "إصلاح كامل لنافذة «إنشاء غرفة»: الأزرار تعمل الآن والتصميم يظهر بشكل صحيح (بانر اللعبة، عدد الأشخاص، نوع الغرفة)",
-      "إصلاح خطأ في ملف التنسيق كان يُفسد شكل عدّاد الأعضاء وبعض عناصر صفحة الصوت والإعدادات",
-      "حذف خيار اختيار اللعبة — الغرفة تُنشأ دائمًا داخل اللعبة المفتوحة"
+      "الإصدار 3.0",
+      "تصفية جديدة «ألعاب أونلاين» مع اختيار عدد اللاعبين (2 / 3 / 4 / 5+): تعرض ألعاب الأونلاين (ضد لاعبين وتعاوني) من Steam، وتعمل مع النوع مثل رعب",
+      "تبويب «Epic: مجانية وعروض»: الألعاب المجانية والتخفيضات الحالية والقادمة مع وقت النزول ووقت الانتهاء، ومواعيد تخفيضات Epic",
+      "تبويب جديد «Steam: مجانية وعروض»: الألعاب المجانية مؤقتًا والتخفيضات الحالية مع وقت الانتهاء، ومواعيد تخفيضات Steam القادمة"
     ],
     "en": [
-      "Version 2.9",
-      "\"Create room\" window fully fixed: buttons work again and the design renders correctly (game banner, people count, room type)",
-      "Fixed a stylesheet error that broke the member bar and some voice / settings elements",
-      "Removed the game picker — a room is always created inside the game that is open"
+      "Version 3.0",
+      "New \"Online games\" filter with a player count (2 / 3 / 4 / 5+): lists online games (PvP and co-op) from Steam and works together with genres such as horror",
+      "\"Epic: Free & deals\" tab: free games and current / upcoming discounts with the start and end time, plus Epic's sale dates",
+      "New \"Steam: Free & deals\" tab: temporarily free games and current discounts with the end time, plus the upcoming Steam sale dates"
     ]
   }
 }

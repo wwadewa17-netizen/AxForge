@@ -211,6 +211,27 @@ async function freeGames(force) {
   return { ok: false, error: errors.slice(-4).join(' | ') };
 }
 
+// ---- games on sale (discounts, with promotion dates) ----
+let dealsFile = null;
+function dealsCache() { return dealsFile || (dealsFile = path.join(app.getPath('userData'), 'epic-deals-cache.json')); }
+function readDeals() { try { return JSON.parse(fs.readFileSync(dealsCache(), 'utf8')); } catch (e) { return null; } }
+async function deals(force) {
+  const c = readDeals();
+  if (!force && c && Date.now() - c.ts < 10 * 60 * 1000) return { ok: true, data: c.data, cached: true, ts: c.ts, via: c.via };
+  const vars = { allowCountries: 'US', category: CATEGORY, count: 80, country: 'US', locale: 'en-US', sortBy: 'relevancy,viewableDate', sortDir: 'DESC,DESC', start: 0, onSale: true, withPrice: true };
+  let err = '';
+  try {
+    const g = await search(vars, EPIC_Q_PROMO);
+    if (g && g.ok && g.mode === 'gql') {
+      try { fs.writeFileSync(dealsCache(), JSON.stringify({ ts: Date.now(), via: g.via, data: g.data })); } catch (e) { /* ignore */ }
+      return { ok: true, data: g.data, ts: Date.now(), via: g.via };
+    }
+    err = (g && g.error) || 'no graphql result';
+  } catch (e) { err = e.message; }
+  if (c) return { ok: true, data: c.data, cached: true, stale: true, ts: c.ts, via: c.via };
+  return { ok: false, error: err };
+}
+
 // ---- background notifications for new free games ----
 const MSG = {
   ar: { title: 'لعبة مجانية جديدة على Epic Games', many: 'متوفرة الآن مجانًا:' },
@@ -255,4 +276,4 @@ function startScheduler(onClick) {
 }
 function stop() { clearInterval(sched); destroyBridge(); }
 
-module.exports = { search, freeGames, startScheduler, stop, destroyBridge };
+module.exports = { search, freeGames, deals, startScheduler, stop, destroyBridge };

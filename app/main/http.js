@@ -6,6 +6,7 @@ const { app, session } = require('electron');
 const PARTITION = 'persist:gv-net';
 const ALLOWED = new Set([
   'store.steampowered.com',
+  'api.steampowered.com',
   'store.epicgames.com',
   'graphql.epicgames.com',
   'store-content.ak.epicgames.com',

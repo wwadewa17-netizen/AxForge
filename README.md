@@ -20,7 +20,7 @@
 
 ## Features
 
-- **Game discovery** — browse Steam and Epic Games together: genres, prices, discounts, sorting and filters, plus a live counter of Epic's free games.
+- **Game discovery** — browse Steam and Epic Games together: genres, prices, discounts, sorting and filters, an *Online games* filter with player count, plus "Free & deals" tabs for Epic and Steam (free games and discounts with start / end times, and upcoming sale dates).
 - **Free voice rooms** — public or code-protected rooms for any game, up to 10 people, with no server to run. Audio travels peer-to-peer (WebRTC, encrypted).
 - **Screen sharing** — share a screen or window with everyone in the room, up to 1080p / 60 fps.
 - **Audio controls** — microphone and speaker selection, noise suppression, echo cancellation, per-person volume.
