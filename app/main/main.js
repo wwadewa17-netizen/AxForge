@@ -6,6 +6,8 @@ const http = require('./http');
 const epic = require('./epic');
 const updater = require('./updater');
 const newgames = require('./newgames');
+const steamfree = require('./steamfree');
+const usage = require('./usage');
 const games = require('./games');
 const os = require('os');
 
@@ -192,7 +194,11 @@ handle('voice:config', async () => { const r = await updater.voiceRemote().catch
 handle('voice:host', async () => ({ ok: await startVoiceServer(), ips: lanIps(), port: VOICE_PORT }));
 
 app.on('second-instance', () => showWindow());
-app.on('before-quit', () => { quitting = true; updater.stop(); newgames.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop(); });
+let usageDone = false;
+app.on('before-quit', (e) => {
+  if (!usageDone) { e.preventDefault(); usageDone = true; quitting = true; usage.closed().finally(() => app.quit()); return; }
+  quitting = true; updater.stop(); newgames.stop(); steamfree.stop(); try { voiceSrv && voiceSrv.close(); } catch (e) { /* ignore */ } settings.flush(); epic.stop();
+});
 app.on('window-all-closed', () => { if (!settings.get().closeToTray || quitting) app.quit(); });
 app.on('activate', () => { if (!win) createWindow(); });
 
@@ -223,4 +229,6 @@ app.whenReady().then(() => {
   createTray();
   epic.startScheduler(() => showWindow('epic'));
   newgames.start(() => showWindow('games'));
+  usage.opened().catch(() => {});
+  steamfree.start(() => showWindow('sdeals'));
 });

@@ -5,21 +5,23 @@
   "main": "main/main.js",
   "author": "AxForge",
   "license": "MIT",
-  "version": "3.0",
-  "releaseDate": "2026-12-11",
+  "version": "3.1",
+  "releaseDate": "2026-12-12",
   "voiceServer": "",
   "notes": {
     "ar": [
-      "الإصدار 3.0",
-      "تصفية جديدة «ألعاب أونلاين» مع اختيار عدد اللاعبين (2 / 3 / 4 / 5+): تعرض ألعاب الأونلاين (ضد لاعبين وتعاوني) من Steam، وتعمل مع النوع مثل رعب",
-      "تبويب «Epic: مجانية وعروض»: الألعاب المجانية والتخفيضات الحالية والقادمة مع وقت النزول ووقت الانتهاء، ومواعيد تخفيضات Epic",
-      "تبويب جديد «Steam: مجانية وعروض»: الألعاب المجانية مؤقتًا والتخفيضات الحالية مع وقت الانتهاء، ومواعيد تخفيضات Steam القادمة"
+      "الإصدار 3.1",
+      "إشعارات ألعاب Steam المجانية: يصلك إشعار عند نزول لعبة مجانية على Steam (مثل Epic)، من نفس مفتاح «إشعارات الألعاب المجانية»",
+      "فلاتر تخفيضات احترافية في تبويبي Steam وEpic: 50%+ / 75%+ / أقل من $5 / أقل من $10 مع ترتيب (الأعلى خصمًا · الأرخص · ينتهي قريبًا)",
+      "زر «احصل على الكل» في تبويب Steam، ودعم «الألعاب الغامضة» في عروض Epic بالأعياد",
+      "تقرير فتح/إغلاق البرنامج يصل للمطوّر (مجهول بدون بيانات شخصية) ويمكن إيقافه من الإعدادات"
     ],
     "en": [
-      "Version 3.0",
-      "New \"Online games\" filter with a player count (2 / 3 / 4 / 5+): lists online games (PvP and co-op) from Steam and works together with genres such as horror",
-      "\"Epic: Free & deals\" tab: free games and current / upcoming discounts with the start and end time, plus Epic's sale dates",
-      "New \"Steam: Free & deals\" tab: temporarily free games and current discounts with the end time, plus the upcoming Steam sale dates"
+      "Version 3.1",
+      "Steam free-game notifications: get notified when a game becomes free on Steam (like Epic), using the same \"free game notifications\" switch",
+      "Pro deal filters on the Steam and Epic tabs: 50%+ / 75%+ / under $5 / under $10, with sorting (biggest discount · cheapest · ending soon)",
+      "\"Claim all\" button on the Steam tab, and \"Mystery game\" support for Epic's holiday giveaways",
+      "Anonymous open/close report is sent to the developer (no personal data); can be turned off in Settings"
     ]
   }
 }
